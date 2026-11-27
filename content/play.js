@@ -1,0 +1,82 @@
+// Every visible word of the play pages.
+export default {
+  colour: { w: 'White', b: 'Black' },
+
+  status: {
+    turn: '{colour} to move',
+    check: ' (check)',
+    wins: { checkmate: '{colour} wins by checkmate.', resignation: '{colour} wins by resignation.' },
+    draws: {
+      stalemate: 'Draw by stalemate.',
+      'dead-position': 'Draw: checkmate is impossible.',
+      fivefold: 'Draw: same position five times.',
+      seventyfive: 'Draw: 75 moves each without a capture or pawn move.',
+      threefold: 'Draw: same position three times.',
+      fifty: 'Draw: 50 moves each without a capture or pawn move.',
+      agreement: 'Draw agreed.',
+      resignation: 'Draw: the other side cannot checkmate.',
+    },
+  },
+
+  board: {
+    empty: 'empty',
+    pieces: { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' },
+  },
+
+  setup: {
+    title: 'Play',
+    opponent: 'Who do you play against?',
+    friend: 'Friend, same device',
+    friendHint: 'Two players take turns.',
+    computer: 'Computer',
+    soon: 'Coming soon',
+    autoFlip: 'Turn the board after each move',
+    start: 'Start game',
+    resume: 'Continue game',
+    replace: {
+      title: 'New game',
+      message: 'Start a new game? The unfinished game will be lost.',
+      yes: 'Start new game',
+      no: 'Keep the old game',
+    },
+  },
+
+  game: {
+    title: 'Friend game',
+    moves: 'Moves',
+    noMoves: 'No moves yet.',
+    takenBy: 'Taken by {colour}',
+    choose: 'Draw claim: tap a ringed piece, then the marked square.',
+    buttons: {
+      undo: 'Undo',
+      flip: 'Flip',
+      claim: 'Claim draw',
+      cancelClaim: 'Cancel claim',
+      offer: 'Offer draw',
+      resign: 'Resign',
+      newGame: 'New game',
+      home: 'Home',
+    },
+  },
+
+  ask: {
+    promotion: { title: 'Promote your pawn', message: 'Choose a piece.', cancel: 'Cancel' },
+    resign: { title: 'Resign', message: '{colour}, do you want to resign?', yes: 'Resign', no: 'Keep playing' },
+    offer: { title: 'Draw offer', message: '{colour} offers a draw.', yes: 'Accept', no: 'Refuse' },
+    claim: {
+      title: 'Claim a draw',
+      now: 'Claim a draw in this position?',
+      move: 'Play {move} and claim a draw?',
+      yes: 'Claim draw',
+      no: 'Not now',
+    },
+    leave: {
+      title: 'New game',
+      message: 'Start a new game? The current game will be lost.',
+      yes: 'New game',
+      no: 'Keep playing',
+    },
+  },
+
+  end: { title: 'Game over', again: 'Play again', home: 'Home', see: 'See board' },
+};
