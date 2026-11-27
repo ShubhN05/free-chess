@@ -1,0 +1,67 @@
+// Saving on this device only. Storage may be blocked or damaged, so nothing here throws.
+import { Game } from '../engine/index.js';
+
+export const GAME_KEY = 'freechess.game';
+const SETTINGS_KEY = 'freechess.settings';
+
+// Tells one game from another when the site is open twice.
+export const newGameId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+// `backend` works like localStorage, or is null when there is none.
+export function createStore(backend) {
+  function clearGame() {
+    try { backend.removeItem(GAME_KEY); } catch { /* nothing to clear */ }
+  }
+
+  function savedId() {
+    try { return JSON.parse(backend.getItem(GAME_KEY))?.id ?? ''; } catch { return null; }
+  }
+
+  return {
+    clearGame,
+
+    saveGame({ id = '', game, autoFlip = false, flipped = false }) {
+      if (game.status().over || game.history().length === 0) {
+        // Another tab may have saved a different game: leave that one alone.
+        if (savedId() === id) clearGame();
+        return false;
+      }
+      try {
+        backend.setItem(GAME_KEY, JSON.stringify({ id, game: game.toJSON(), autoFlip, flipped }));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    loadGame() {
+      let saved = null;
+      try { saved = backend.getItem(GAME_KEY); } catch { return null; }
+      if (saved === null) return null;
+      try {
+        const data = JSON.parse(saved);
+        const game = Game.fromJSON(data.game);
+        if (game.status().over) throw new Error('a finished game is not resumed');
+        const id = typeof data.id === 'string' ? data.id : '';
+        return { id, game, autoFlip: data.autoFlip === true, flipped: data.flipped === true };
+      } catch {
+        clearGame();
+        return null;
+      }
+    },
+
+    loadSettings() {
+      try {
+        return { autoFlip: JSON.parse(backend.getItem(SETTINGS_KEY))?.autoFlip === true };
+      } catch {
+        return { autoFlip: false };
+      }
+    },
+
+    saveSettings({ autoFlip }) {
+      try {
+        backend.setItem(SETTINGS_KEY, JSON.stringify({ autoFlip }));
+      } catch { /* the choice is simply not remembered */ }
+    },
+  };
+}

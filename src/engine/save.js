@@ -34,14 +34,17 @@ export function readSave(data) {
 // A stored ending must be one that could really have happened in this game.
 export function readEnding(ending, game) {
   if (ending === null) return null;
-  const { result, reason } = ending ?? {};
+  const { result, reason, withMove } = ending ?? {};
   if (game.status().over) fail('the game had already ended');
   const isDraw = result === 'draw';
   const claim = claimReason(game.repetitions(), game.position.halfmove);
+  const isClaim = (reason === 'threefold' || reason === 'fifty') && isDraw && claim === reason;
   const valid =
     (reason === 'resignation' && (isDraw || result === 'w' || result === 'b'))
     || (reason === 'agreement' && isDraw)
-    || ((reason === 'threefold' || reason === 'fifty') && isDraw && claim === reason);
+    || isClaim;
   if (!valid) fail('unknown ending');
-  return { result, reason };
+  if (withMove === undefined) return { result, reason };
+  if (withMove !== true || !isClaim || game.history().length === 0) fail('unknown ending');
+  return { result, reason, withMove };
 }
