@@ -32,6 +32,12 @@ export function moveRows(startFen, history) {
   return rows;
 }
 
+export function resultText(status, turn, mode) {
+  const message = statusText(status, turn);
+  if (mode.type !== 'computer' || !status.over || status.result === 'draw') return message;
+  return (status.result === mode.human ? text.game.youWin : text.game.computerWins) + message;
+}
+
 export function statusText({ over, result, reason, check }, turn) {
   const { status, colour } = text;
   if (!over) return fill(status.turn, { colour: colour[turn] }) + (check ? status.check : '');

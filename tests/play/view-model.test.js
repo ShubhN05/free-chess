@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, START_FEN } from '../../src/engine/index.js';
-import { capturedPieces, moveRows, statusText } from '../../src/screens/play/view-model.js';
+import {
+  capturedPieces, moveRows, statusText, resultText,
+} from '../../src/screens/play/view-model.js';
 import { run } from '../helpers.js';
 
 test('captured pieces and move list', () => {
@@ -26,6 +28,17 @@ test('a game that starts with Black', () => {
   const fen = '4k3/8/8/8/8/8/8/4K2R b - - 0 5';
   const g = new Game(fen); run(g, 'e8d7');
   assert.deepEqual(moveRows(fen, g.history()), [{ number: 5, white: '…', black: 'Kd7' }]);
+});
+
+test('results against the computer say who won', () => {
+  const won = { over: true, result: 'w', reason: 'checkmate', check: true };
+  const you = { type: 'computer', level: 'easy', human: 'w' };
+  assert.equal(resultText(won, 'b', you), 'You win. White wins by checkmate.');
+  assert.equal(resultText(won, 'b', { ...you, human: 'b' }), 'The computer wins. White wins by checkmate.');
+  assert.equal(resultText({ over: true, result: 'draw', reason: 'stalemate', check: false }, 'b', you),
+    'Draw by stalemate.');
+  assert.equal(resultText(won, 'b', { type: 'friend' }), 'White wins by checkmate.');
+  assert.equal(resultText({ over: false, result: null, reason: null, check: false }, 'w', you), 'White to move');
 });
 
 test('status text', () => {

@@ -25,6 +25,28 @@ test('the game page exists', () => {
   assert.ok(existsSync('src/screens/play/game-screen.js'));
 });
 
+test('the bot stays separate', () => {
+  for (const [file, text] of files('src/bot')) {
+    for (const from of imports(text))
+      if (from.includes('engine/')) assert.match(from, /engine\/index\.js$/, file);
+    for (const from of imports(text)) assert.doesNotMatch(from, /screens|board|shared|content/, file);
+    if (!/(worker|client)\.js$/.test(file))
+      assert.doesNotMatch(text, /\b(document|window|localStorage)\b/, file);
+  }
+  assert.match(readFileSync('src/screens/play/game-screen.js', 'utf8'), /createBotClient/);
+});
+
+test('missing parts of a page element add no text', async () => {
+  globalThis.document = {
+    createElement: () => ({
+      setAttribute() {}, addEventListener() {}, append(...children) { this.children = children; },
+    }),
+  };
+  const { el } = await import('../src/shared/dom.js');
+  assert.deepEqual(el('b', {}, 'x', undefined, null, false, [undefined, 'y']).children, ['x', 'y']);
+  delete globalThis.document;
+});
+
 test('page text is never inserted as markup', () => {
   for (const [file, text] of files('src')) {
     if (file.endsWith('pieces.js')) continue; // checked theme drawings only
