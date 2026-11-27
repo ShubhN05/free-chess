@@ -17,6 +17,10 @@ function interest(move) {
 }
 const ordered = moves => moves.sort((a, b) => interest(b) - interest(a));
 
+// A move-count draw is worth almost nothing either way, but not exactly zero:
+// the side with more on the board should keep it, in case the other side plays on.
+const drawLean = node => Math.max(-9, Math.min(9, Math.trunc(evaluate(node) / 100))) || 0;
+
 function shuffled(moves, random) {
   for (let i = moves.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -70,12 +74,23 @@ export function search(position, {
       // A repeat needs at least four moves without a capture or pawn move.
       if (node.halfmove >= 4 || left >= 4) key = positionKey(node);
       if (node.halfmove >= 4 && (seen.has(key) || line.has(key))) return 0;
-      if (node.halfmove >= 100) return isMate(node) ? -MATE + ply : 0;
+      // 75 moves: drawn at once, unless this move gave mate.
+      if (node.halfmove >= 150) return isMate(node) ? -MATE + ply : drawLean(node);
+    }
+    // 50 moves: the side to move MAY claim a draw, or may play on and take
+    // something. So for that side the position is worth at least that draw.
+    const claimable = drawAware && node.halfmove >= 100;
+    const claim = claimable ? drawLean(node) : -Infinity;
+    if (claimable) {
+      if (isMate(node)) return -MATE + ply;
+      if (claim >= beta) return claim;
+      alpha = Math.max(alpha, claim);
     }
     if (isDeadPosition(node)) return 0;
     if (left <= 0) {
       if (quiet) return calm(node, alpha, beta, ply, 0);
-      return isMate(node) ? -MATE + ply : evaluate(node);
+      if (isMate(node)) return -MATE + ply;
+      return Math.max(claim, evaluate(node));
     }
     const moves = legalMoves(node);
     if (moves.length === 0) return inCheck(node) ? -MATE + ply : 0;
