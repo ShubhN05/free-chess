@@ -8,6 +8,7 @@ whole stage can be undone in one step without erasing history.
 |---|---|
 | `stage-1` | Chess rules and tests |
 | `stage-2` | Stage 1, plus the board and friend game |
+| `stage-3` | Stage 2, plus the computer player (Easy, Medium, Hard) |
 
 ## Look at an old stage
 
@@ -20,10 +21,19 @@ git checkout main
 
 ## Undo a stage on the live website
 
-This keeps the history. Undo the newest stage first.
+This keeps the history. Undo the newest stage first. The newest is `stage-3`:
 
 ```
-git revert -m 1 stage-2
+git revert -m 1 stage-3
+npm test
+git push
+```
+
+To bring that stage back later, undo the undo (run this while the undo is still
+the newest change):
+
+```
+git revert HEAD
 npm test
 git push
 ```
