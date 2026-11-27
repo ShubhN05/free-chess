@@ -1,5 +1,6 @@
 // Reading and writing positions as FEN text.
-import { squareIndex, squareName, rankOf } from './squares.js';
+import { squareIndex, squareName, rankOf, offset } from './squares.js';
+import { findKing, isSquareAttacked, otherColor, pieceOf } from './attacks.js';
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -46,6 +47,26 @@ function parseBoard(text) {
   return board;
 }
 
+// The en passant square must really lie behind a pawn that has just moved two.
+function checkEnPassant(board, turn, ep) {
+  const mover = otherColor(turn);
+  const forward = mover === 'w' ? 1 : -1;
+  if (rankOf(ep) !== (mover === 'w' ? 2 : 5)
+    || board[offset(ep, 0, forward)] !== pieceOf('P', mover)
+    || board[ep] || board[offset(ep, 0, -forward)]) {
+    fail('impossible en passant square');
+  }
+}
+
+// If the side that just moved were still in check, its king could be captured.
+function checkKings(board, turn) {
+  const waiting = findKing(board, otherColor(turn));
+  if (waiting !== null && findKing(board, turn) !== null
+    && isSquareAttacked(board, waiting, turn)) {
+    fail('the side that is not to move is in check');
+  }
+}
+
 export function parseFen(fen) {
   if (typeof fen !== 'string') fail('not text');
   const fields = fen.trim().split(/\s+/);
@@ -56,6 +77,9 @@ export function parseFen(fen) {
   if (!/^(-|K?Q?k?q?)$/.test(castlingText)) fail('castling letters');
   if (epText !== '-' && !/^[a-h][36]$/.test(epText)) fail('en passant square');
   if (!/^\d+$/.test(halfmoveText) || !/^[1-9]\d*$/.test(fullmoveText)) fail('move counters');
+  const ep = epText === '-' ? null : squareIndex(epText);
+  if (ep !== null) checkEnPassant(board, turn, ep);
+  checkKings(board, turn);
   const castling = [...'KQkq']
     .filter(letter => {
       const [kingSquare, king, rookSquare, rook] = CASTLING_HOMES[letter];
@@ -68,7 +92,7 @@ export function parseFen(fen) {
     board,
     turn,
     castling,
-    ep: epText === '-' ? null : squareIndex(epText),
+    ep,
     halfmove: Number(halfmoveText),
     fullmove: Number(fullmoveText),
   };

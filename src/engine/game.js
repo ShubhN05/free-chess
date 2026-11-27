@@ -8,6 +8,12 @@ import { isDeadPosition, canPossiblyMate } from './dead.js';
 import { claimReason, claimAfter } from './claims.js';
 import { writeSave, readSave, readEnding } from './save.js';
 
+// Screens and the computer player hold these objects, so they are read-only.
+function sealed(position) {
+  Object.freeze(position.board);
+  return Object.freeze(position);
+}
+
 export class Game {
   #positions;
   #keys;
@@ -15,7 +21,7 @@ export class Game {
   #ending = null; // set by a resignation or an agreed or claimed draw
 
   constructor(fen = START_FEN) {
-    const start = parseFen(fen);
+    const start = sealed(parseFen(fen));
     this.#positions = [start];
     this.#keys = [positionKey(start)];
   }
@@ -84,8 +90,8 @@ export class Game {
   }
 
   #record(move) {
-    const next = applyMove(this.position, move);
-    this.#moves.push(move);
+    const next = sealed(applyMove(this.position, move));
+    this.#moves.push(Object.freeze(move));
     this.#positions.push(next);
     this.#keys.push(positionKey(next));
   }
@@ -135,8 +141,8 @@ export class Game {
       && m.promotion === move.promotion)) return null;
     const reason = claimAfter(this.position, move, this.#keys);
     this.#record(move);
-    this.#ending = { result: 'draw', reason };
-    return this.status();
+    // A move that stalemates, say, has already ended the game by itself.
+    return this.#end('draw', reason);
   }
 
   toJSON() {
