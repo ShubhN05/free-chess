@@ -5,6 +5,7 @@ import { otherColor } from './attacks.js';
 import { legalMoves, applyMove, inCheck } from './moves.js';
 import { positionKey } from './repetition.js';
 import { isDeadPosition, canPossiblyMate } from './dead.js';
+import { claimReason, claimAfter } from './claims.js';
 
 export class Game {
   #positions;
@@ -113,5 +114,27 @@ export class Game {
 
   agreeDraw() {
     return this.#end('draw', 'agreement');
+  }
+
+  // What the side to move may claim: now, or by playing one of `moves`.
+  claimOptions() {
+    if (this.status().over) return { now: null, moves: [] };
+    return {
+      now: claimReason(this.repetitions(), this.position.halfmove),
+      moves: legalMoves(this.position)
+        .filter(move => claimAfter(this.position, move, this.#keys) !== null),
+    };
+  }
+
+  claimDraw(request) {
+    const options = this.claimOptions();
+    if (!request) return options.now ? this.#end('draw', options.now) : null;
+    const move = this.#findMove(request);
+    if (!move || !options.moves.some(m => m.from === move.from && m.to === move.to
+      && m.promotion === move.promotion)) return null;
+    const reason = claimAfter(this.position, move, this.#keys);
+    this.#record(move);
+    this.#ending = { result: 'draw', reason };
+    return this.status();
   }
 }
