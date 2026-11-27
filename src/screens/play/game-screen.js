@@ -9,7 +9,7 @@ import { GAME_KEY, newGameId } from '../../shared/storage.js';
 import { createBotClient } from '../../bot/client.js';
 import { createPlayController } from './controller.js';
 import {
-  capturedPieces, moveRows, resultText, fill,
+  capturedPieces, moveRows, resultText, hintText, fill,
 } from './view-model.js';
 import { resolveColour } from './setup-model.js';
 import text from '../../../content/play.js';
@@ -47,18 +47,19 @@ export function gameScreen(root, context) {
   const button = (label, onclick, extra = '') =>
     el('button', { type: 'button', class: `btn ${extra}`.trim(), onclick }, label);
   const buttons = {
-    hint: button(words.buttons.hint, () => controller?.hint(), 'gold'),
+    hint: button(words.buttons.hint, () => controller?.hint()),
     undo: button(words.buttons.undo, () => controller?.undo()),
     flip: button(words.buttons.flip, () => controller?.flip()),
-    claim: button(words.buttons.claim, () => controller?.claim(), 'gold'),
     offer: button(words.buttons.offer, () => controller?.offerDraw()),
     resign: button(words.buttons.resign, () => controller?.resign()),
     newGame: button(words.buttons.newGame, () => leave()),
     home: button(words.buttons.home, () => go('home')),
+    // Last, so that appearing and disappearing moves no other button.
+    claim: button(words.buttons.claim, () => controller?.claim(), 'gold'),
   };
 
   const status = el('p', { class: 'status', role: 'status' });
-  const hint = el('p', { class: 'hint' });
+  const hint = el('p', { class: 'hint', role: 'status' });
   const versus = el('p', { class: 'versus' });
   const trouble = el('p', { class: 'trouble', role: 'alert' },
     words.failed, button(words.retry, () => controller?.retry()));
@@ -222,7 +223,7 @@ export function gameScreen(root, context) {
     board.setPosition(view.board);
     board.setHighlights(view);
     status.textContent = message;
-    hint.textContent = view.claim === 'choosing' ? words.choose : '';
+    hint.textContent = view.claim === 'choosing' ? words.choose : hintText(view.hint, view.board);
 
     const taken = capturedPieces(controller.game.history());
     const top = otherColor(view.orientation);
@@ -233,10 +234,12 @@ export function gameScreen(root, context) {
     buttons.undo.disabled = !view.canUndo;
     buttons.claim.hidden = view.claim === 'none';
     buttons.claim.textContent = words.buttons[view.claim === 'choosing' ? 'cancelClaim' : 'claim'];
-    buttons.offer.hidden = computer || view.status.over;
-    buttons.resign.hidden = view.status.over;
-    buttons.hint.hidden = !computer || view.status.over;
-    buttons.hint.disabled = view.thinking || view.hinting;
+    // Buttons are greyed out, not removed, so they stay where they are.
+    buttons.offer.hidden = computer;
+    buttons.offer.disabled = view.status.over;
+    buttons.resign.disabled = view.status.over;
+    buttons.hint.hidden = !computer;
+    buttons.hint.disabled = view.status.over || view.thinking || view.hinting;
     trouble.hidden = !view.botFailed;
     drawVersus(view);
 
