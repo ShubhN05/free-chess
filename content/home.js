@@ -9,7 +9,7 @@ export default {
   choose: 'Choose your path',
   soon: 'Coming soon',
   cards: [
-    { name: 'Play', text: 'Play a friend on the same device.', glyph: '♚', route: 'play' },
+    { name: 'Play', text: 'Play the computer or a friend.', glyph: '♚', route: 'play' },
     { name: 'Learn the moves', text: 'Practise one piece at a time.', glyph: '♞' },
     { name: 'Rules', text: 'Check, checkmate, castling and more.', glyph: '♜' },
     { name: 'Rankings', text: 'Piece values, ratings and titles.', glyph: '♛' },

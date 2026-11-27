@@ -40,6 +40,7 @@
 }
 .board .sq.target::after { inset: 35%; background: rgba(10, 60, 50, .55); }
 .board .sq.capture::after { inset: 4%; border: .9cqw solid rgba(10, 60, 50, .65); }
+.board .sq.hint { outline: 4px solid #1f6fe5; outline-offset: -4px; }
 .board .sq:focus-visible { outline: 3px solid #1b6ef3; outline-offset: -3px; z-index: 1; }
 .board .sq.lifted > .piece { opacity: .25; }
 

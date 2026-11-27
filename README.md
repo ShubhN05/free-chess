@@ -6,13 +6,13 @@ A free website to learn and play chess on a phone or PC. No payment, no login.
 
 ## Where we are
 
-Stage 2 of 5 is built: **two people can play a full game on the same device**.
+Stage 3 of 5 is built: **play the computer (Easy, Medium, Hard) or a friend**.
 
 | Stage | Part | State |
 |---|---|---|
 | 1 | Chess rules and tests | Built |
 | 2 | 2D board and friend game | Built |
-| 3 | Computer player | Not started |
+| 3 | Computer player | Built |
 | 4 | Learn, Rules, Rankings | Not started |
 | 5 | 3D board, themes, premium home page | Preview only (`design/`) |
 
@@ -30,6 +30,7 @@ npm test       checks the rules and the parts
 | Folder | What is inside |
 |---|---|
 | `src/engine/` | Chess rules only. Other code imports `src/engine/index.js` |
+| `src/bot/` | The computer player; it asks the engine which moves are legal |
 | `src/board/` | Drawing the board and following taps and drags |
 | `src/screens/` | The pages |
 | `src/shared/` | Saving, moving between pages, question boxes |
