@@ -74,3 +74,25 @@ test('board square names do not clash with page styles', () => {
       assert.doesNotMatch(css, new RegExp(`[.]${name}(?![A-Za-z0-9_-])`), `.${name} is also styled in ${file}`);
   }
 });
+
+test('the learn logic stays separate from the screen', () => {
+  for (const [file, text] of files('src/learn')) {
+    for (const from of imports(text)) {
+      if (from.includes('engine/')) assert.match(from, /engine\/index\.js$/, file);
+      assert.doesNotMatch(from, /screens|board|shared|bot/, file);
+    }
+    assert.doesNotMatch(text, /(document|window|localStorage)/, file);
+  }
+  assert.doesNotMatch(readFileSync('src/screens/learn/library-model.js', 'utf8'),
+    /(document|window|localStorage)/);
+  for (const name of ['lesson-screen', 'review-screen'])
+    assert.ok(existsSync(`src/screens/learn/${name}.js`), name);
+});
+
+test('lesson files hold data only', () => {
+  for (const [file, text] of files('content/learn')) {
+    if (file.endsWith('index.js')) continue;
+    assert.deepEqual(imports(text), [], file);
+    assert.doesNotMatch(text, /function|=>|import/, file);
+  }
+});

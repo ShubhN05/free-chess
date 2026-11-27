@@ -57,7 +57,6 @@ export default {
     again: 'Read it again',
     answerRight: 'Right.',
     answerWrong: 'Not that one. Try again.',
-    promotion: { title: 'Promote the pawn', message: 'Which piece?', cancel: 'Cancel' },
     feedback: {
       right: 'Good. Keep going.',
       done: 'Correct! Press Next.',
@@ -74,7 +73,6 @@ export default {
     boardEmpty: 'empty',
     starred: 'star',
     marked: 'marked',
-    remaining: 'Squares still to find: {count}.',
   },
   review: {
     title: 'Review',
