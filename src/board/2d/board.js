@@ -33,10 +33,10 @@ export function createBoard(container, { onTap, onDragStart, onDrop, canDrag, de
       const dark = (square % 8 + Math.floor(square / 8)) % 2 === 0;
       button.className = ['sq', dark ? 'dark' : 'light',
         highlights.selected === square && 'selected',
-        highlights.check === square && 'check',
+        highlights.check === square && 'in-check',
         (highlights.lastMove?.from === square || highlights.lastMove?.to === square) && 'last',
         target && (target.capture ? 'capture' : 'target'),
-        (highlights.hint?.from === square || highlights.hint?.to === square) && 'hint',
+        (highlights.hint?.from === square || highlights.hint?.to === square) && 'hinted',
         lifted === square && 'lifted'].filter(Boolean).join(' ');
       button.style.gridColumn = col + 1;
       button.style.gridRow = row + 1;
