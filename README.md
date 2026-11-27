@@ -1,5 +1,7 @@
 # Free Chess
 
+**Play now: https://shubhn05.github.io/free-chess/**  ·  [Stages and going back](STAGES.md)
+
 A free website to learn and play chess on a phone or PC. No payment, no login.
 
 ## Where we are
