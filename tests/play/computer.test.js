@@ -136,3 +136,12 @@ test('a friend game never asks a computer', () => {
   tapMove(c, 'e2e4'); c.hint(); c.retry();
   assert.deepEqual([c.view().thinking, c.view().hinting, c.view().mode.type], [false, false, 'friend']);
 });
+
+test('a hint disappears when the game ends or a question opens', async () => {
+  const { c, bot } = vs(); c.hint(); await reply(bot.calls[0], 'e2', 'e4');
+  assert.ok(c.view().hint);
+  c.resign();
+  assert.equal(c.view().hint, null);
+  c.answer(true);
+  assert.equal(c.view().hint, null);
+});

@@ -5,7 +5,7 @@ export default {
   status: {
     turn: '{colour} to move',
     check: ' (check)',
-    wins: { checkmate: '{colour} wins by checkmate.', resignation: '{colour} wins by resignation.' },
+    wins: { checkmate: '{colour} wins by checkmate.', resignation: '{loser} resigned. {colour} wins.' },
     draws: {
       stalemate: 'Draw by stalemate.',
       'dead-position': 'Draw: checkmate is impossible.',
@@ -32,6 +32,7 @@ export default {
     computerHint: 'Play on your own.',
     level: 'Level',
     levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
+    levelHints: { easy: 'For new players', medium: 'For casual players', hard: 'Our strongest' },
     yourColour: 'Your colour',
     colours: { w: 'White', b: 'Black', random: 'Random' },
     autoFlip: 'Turn the board after each move',
@@ -52,6 +53,8 @@ export default {
     retry: 'Try again',
     youWin: 'You win. ',
     computerWins: 'The computer wins. ',
+    resigned: 'You resigned. The computer wins.',
+    hintWords: 'Hint: move the {piece} from {from} to {to}.',
     moves: 'Moves',
     noMoves: 'No moves yet.',
     takenBy: 'Taken by {colour}',
@@ -78,7 +81,7 @@ export default {
       yes: 'Resign',
       no: 'Keep playing',
     },
-    offer: { title: 'Draw offer', message: '{other}, {colour} offers a draw.', yes: 'Accept', no: 'Refuse' },
+    offer: { title: 'Draw offer', message: '{colour} offers a draw. {other}, do you accept?', yes: 'Accept', no: 'Refuse' },
     claim: {
       title: 'Claim a draw',
       now: 'Claim a draw in this position?',

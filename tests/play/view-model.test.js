@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, START_FEN } from '../../src/engine/index.js';
 import {
-  capturedPieces, moveRows, statusText, resultText,
+  capturedPieces, moveRows, statusText, resultText, hintText,
 } from '../../src/screens/play/view-model.js';
+import text from '../../content/play.js';
 import { run } from '../helpers.js';
 
 test('captured pieces and move list', () => {
@@ -46,7 +47,8 @@ test('status text', () => {
   assert.equal(statusText(s(false, null, null), 'w'), 'White to move');
   assert.equal(statusText(s(false, null, null, true), 'b'), 'Black to move (check)');
   assert.equal(statusText(s(true, 'b', 'checkmate'), 'w'), 'Black wins by checkmate.');
-  assert.equal(statusText(s(true, 'w', 'resignation'), 'b'), 'White wins by resignation.');
+  assert.equal(statusText(s(true, 'w', 'resignation'), 'b'), 'Black resigned. White wins.');
+  assert.equal(statusText(s(true, 'b', 'resignation'), 'w'), 'White resigned. Black wins.');
   const draws = {
     stalemate: 'Draw by stalemate.',
     'dead-position': 'Draw: checkmate is impossible.',
@@ -59,4 +61,22 @@ test('status text', () => {
   };
   for (const [reason, text] of Object.entries(draws))
     assert.equal(statusText(s(true, 'draw', reason), 'w'), text);
+});
+
+test('resigning to the computer reads clearly', () => {
+  const lost = { over: true, result: 'b', reason: 'resignation', check: false };
+  assert.equal(resultText(lost, 'w', { type: 'computer', level: 'easy', human: 'w' }),
+    'You resigned. The computer wins.');
+  assert.equal(resultText(lost, 'w', { type: 'friend' }), 'White resigned. Black wins.');
+});
+
+test('a hint is also written in words', () => {
+  const { board } = new Game().position;
+  assert.equal(hintText({ from: 6, to: 21 }, board), 'Hint: move the knight from g1 to f3.');
+  assert.equal(hintText(null, board), '');
+});
+
+test('each computer level has a short description', () => {
+  assert.deepEqual(Object.keys(text.setup.levelHints), Object.keys(text.setup.levels));
+  for (const words of Object.values(text.setup.levelHints)) assert.ok(words.length > 3 && words.length < 24);
 });

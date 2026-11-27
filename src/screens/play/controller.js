@@ -119,6 +119,7 @@ export function createPlayController({
 
   function ask(question) {
     stopBot();
+    hint = null;
     selected = null;
     choosing = false;
     pending = question;
