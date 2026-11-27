@@ -1,5 +1,5 @@
 // One practice task on the board: taps, drags, hints and "Show me". No screen code.
-import { squareIndex } from '../engine/index.js';
+import { squareIndex, parseFen } from '../engine/index.js';
 import { createTry } from './goals.js';
 import { createDelay } from './delay.js';
 
@@ -13,6 +13,8 @@ export function createPractice(task, { random, schedule, onChange = () => {} } =
   const attempt = createTry(task, { random });
   const delay = createDelay(schedule);
   const isTap = task.goal === 'tap';
+  // The side that has to play sits at the bottom, for the whole task.
+  const orientation = task.side ?? parseFen(task.fen).turn;
   let selected = null; // square name
   let pending = null; // a promotion waiting for a piece
   let feedback = null;
@@ -96,6 +98,7 @@ export function createPractice(task, { random, schedule, onChange = () => {} } =
       });
       return {
         position: now.position,
+        orientation,
         stars: now.stars.map(squareIndex),
         marks: now.found.map(squareIndex),
         arrows: [],
