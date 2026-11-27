@@ -72,7 +72,7 @@ As in the preview: top menu, headline, "Play now" and "Start learning" buttons, 
 
 | Button | What it does |
 |---|---|
-| Undo | Friend game: takes back one move. Computer game: takes back your move and the reply |
+| Undo | Friend game: takes back one move. Computer game: takes back your move and the reply. After a resignation or a draw by agreement or claim, Undo first removes only that result. A claim made with a move is undone together with that move **(my call)** |
 | Hint | Shows a good move (computer games only) **(my call)** |
 | Flip | Turns the board |
 | 2D / 3D | Changes the view |
