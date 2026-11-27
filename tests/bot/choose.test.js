@@ -91,3 +91,35 @@ test('many games with no illegal move', () => {
     assert.equal(g.status().over, true, `game ${n} finishes`);
   }
 });
+
+// A computer that is ahead keeps playing past the fifty-move limit, so it must
+// still play sensibly there (found by the testing agents).
+const ROOK_UP = '8/6R1/5k2/8/4K3/8/8/8 w - -';
+
+test('past the fifty-move limit a winning computer does not give away its rook', () => {
+  for (const level of ['medium', 'hard']) {
+    for (const clock of [99, 100, 120]) {
+      for (let seed = 0; seed < 20; seed++) {
+        const g = new Game(`${ROOK_UP} ${clock} 51`);
+        const answer = chooseMove(g, level, { random: seeded(seed), overrides: { depth: 2, timeMs: 300 } });
+        assert.equal(answer.type, 'move');
+        g.play(answer.move);
+        assert.ok(!g.legalMoves().some(m => m.captured === 'R'),
+          `${level} at ${clock}, seed ${seed}: ${JSON.stringify(answer.move)}`);
+      }
+    }
+  }
+});
+
+test('past the limit it prefers a move that restarts the count', () => {
+  for (let seed = 0; seed < 10; seed++) {
+    const g = new Game('8/6R1/5k2/8/4K3/8/P7/8 w - - 100 51');
+    const answer = chooseMove(g, 'medium', { random: seeded(seed), overrides: { timeMs: 500 } });
+    assert.equal(answer.move.from, 'a2', `seed ${seed}: ${JSON.stringify(answer.move)}`);
+  }
+});
+
+test('past the limit it still gives mate', () => {
+  const g = new Game('k7/8/1K6/8/8/8/8/7R w - - 120 80');
+  assert.deepEqual(chooseMove(g, 'medium', fast()).move, { from: 'h1', to: 'h8' });
+});
