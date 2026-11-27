@@ -22,7 +22,7 @@ export default {
     },
     {
       fen: '4kr2/8/8/8/8/8/8/4K2R w K -',
-      say: 'No castling while in check, across an attacked square, or into check. Here the rook attacks f1.',
+      say: 'No castling while in check or into check, and the king may not cross an attacked square. Here the rook attacks f1.',
       marks: ['f1'],
       arrows: [['f8', 'f1']],
     },

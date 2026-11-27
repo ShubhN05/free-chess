@@ -25,7 +25,7 @@ export default {
     {
       goal: 'move', fen: '8/P3k3/8/8/8/8/8/4K3 w - -', accept: ['a7a8q'],
       say: 'Push your pawn to the end and make a queen.',
-      wrong: 'This time choose the queen.',
+      wrong: 'Push the pawn to the end and choose the queen.',
     },
     {
       goal: 'mate', fen: '7k/4P3/6K1/8/8/8/8/8 w - -', moves: 1,

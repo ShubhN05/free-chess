@@ -63,7 +63,9 @@ export default {
       illegal: 'That piece cannot move there.',
       'not-it': 'Not that one. Try again.',
       guarded: 'That square is guarded by the {piece}.',
-      hint: 'Look at the marked squares.',
+      stalemate: 'That is stalemate, a draw! Try another move.',
+      hintMove: 'Hint: move from {from} to {to}.',
+      hintTap: 'Hint: tap {square}.',
       shown: 'This is the answer. Press Start again to do it yourself.',
       tapRight: 'Yes. Next one.',
       tapWrong: 'Not that square. Try again.',
@@ -73,6 +75,7 @@ export default {
     boardEmpty: 'empty',
     starred: 'star',
     marked: 'marked',
+    hinted: 'hint',
   },
   review: {
     title: 'Review',

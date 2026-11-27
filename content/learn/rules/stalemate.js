@@ -24,7 +24,7 @@ export default {
     {
       goal: 'mate', fen: CHOICE, moves: 1,
       say: 'Give checkmate. Be careful: one queen move gives stalemate.',
-      wrong: 'Not mate. The black king must be in check.',
+      wrong: 'Not mate. Look for a check that leaves the king no square.',
     },
     {
       goal: 'mate', fen: 'k7/8/2K5/8/8/8/8/1Q6 w - -', moves: 1,

@@ -77,7 +77,7 @@ button.topic:hover { border-color: var(--gold); }
 .lesson-controls .btn { padding: 8px 6px; }
 /* Four buttons make two even rows. */
 .lesson-controls:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.lesson-controls .btn:disabled { opacity: .45; cursor: default; transform: none; box-shadow: none; }
+.lesson-controls .btn[aria-disabled="true"] { opacity: .45; cursor: default; transform: none; box-shadow: none; }
 .lesson-stage { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
 .lesson-stage:empty, .review-from:empty { display: none; }
 .lesson-say { font-size: 18px; }

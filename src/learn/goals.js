@@ -112,6 +112,7 @@ const oneMove = movesGoal((task, start) => {
 });
 
 const isMate = position => inCheck(position) && legalMoves(position).length === 0;
+const isStalemate = position => !inCheck(position) && legalMoves(position).length === 0;
 const matingMove = position =>
   legalMoves(position).find(move => isMate(applyMove(position, move))) ?? null;
 
@@ -136,6 +137,7 @@ const mate = movesGoal((task, start, { random }) => {
         finished = true;
         return { ok: true, after };
       }
+      if (isStalemate(after)) return no('stalemate');
       if (left < 2 || !cannotEscape(after)) return no('not-it');
       const replies = legalMoves(after);
       const reply = replies[Math.floor(random() * replies.length)];

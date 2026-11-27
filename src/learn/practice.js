@@ -166,7 +166,7 @@ export function createPractice(task, { random, schedule, onChange = () => {} } =
       const next = attempt.hint();
       if (!next) return;
       hint = Object.fromEntries(Object.entries(next).map(([k, name]) => [k, squareIndex(name)]));
-      feedback = { kind: 'hint', guard: null, say: task.hint ?? null };
+      feedback = { kind: 'hint', guard: null, say: task.hint ?? null, squares: next };
       pending = null;
       selected = null;
       onChange();

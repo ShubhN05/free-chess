@@ -29,7 +29,7 @@ export default {
     {
       goal: 'move', fen: '4k3/1p3p2/2n3r1/8/4B3/8/8/4K3 w - -', accept: ['e4g6'],
       say: 'Both black pieces are protected. Which capture with your bishop gains points?',
-      wrong: 'Giving 3 points for 3 gains nothing. Look for a bigger prize.',
+      wrong: 'Look for the capture that wins more points than you could lose.',
       hint: 'A rook is worth more than your bishop.',
     },
   ],
