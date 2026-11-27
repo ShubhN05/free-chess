@@ -5,6 +5,7 @@ export const GAME_KEY = 'freechess.game';
 const SETTINGS_KEY = 'freechess.settings';
 
 const CHOICE_KEY = 'freechess.choice';
+const LEARN_KEY = 'freechess.learn';
 const LEVELS = ['easy', 'medium', 'hard'];
 
 // Saved data may have been edited, so only known values are accepted.
@@ -69,6 +70,25 @@ export function createStore(backend) {
       } catch {
         clearGame();
         return null;
+      }
+    },
+
+    // Learn progress; its meaning is checked by the code that reads it.
+    loadLearn() {
+      try {
+        const data = JSON.parse(backend.getItem(LEARN_KEY));
+        return typeof data === 'object' ? data : null;
+      } catch {
+        return null;
+      }
+    },
+
+    saveLearn(data) {
+      try {
+        backend.setItem(LEARN_KEY, JSON.stringify(data));
+        return true;
+      } catch {
+        return false;
       }
     },
 
