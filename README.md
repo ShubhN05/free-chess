@@ -18,12 +18,13 @@ computer can open one link and play, and learn.
 - Ask for a **Hint**, take a move back with **Undo**, or turn the board
 - See your moves in standard chess notation
 - Leave and come back: your unfinished game is kept on your own device
+- **Learn**: 24 lessons on the board, the pieces, the rules, player ratings and
+  titles. Watch the idea, try it yourself, then answer a few questions
+- Questions you miss come back for review, and finished topics get a tick
 
 ## Coming soon
 
-- **Learn the moves**, one piece at a time
-- **Rules** in simple words
-- **Rankings**: piece values, player ratings and titles
+- More lessons: checkmates, openings, tactics, endgames and strategy
 - More boards and pieces, and a 3D board
 
 ## What to expect
