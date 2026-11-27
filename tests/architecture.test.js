@@ -61,3 +61,16 @@ test('every file the page asks for exists', () => {
   assert.ok(local.length >= 4);
   for (const link of local) assert.ok(existsSync(link), link);
 });
+
+test('board square names do not clash with page styles', () => {
+  const board = readFileSync('src/board/2d/board.js', 'utf8');
+  const built = board.slice(board.indexOf('button.className'), board.indexOf('button.style.gridColumn'));
+  const names = [...built.matchAll(/'([a-z][a-z-]*)'/g)].map(m => m[1]);
+  assert.ok(names.includes('sq') && names.includes('selected'), names.join(' '));
+  const others = readdirSync('styles').filter(f => f !== 'board.css');
+  for (const file of others) {
+    const css = readFileSync(path.join('styles', file), 'utf8');
+    for (const name of names)
+      assert.doesNotMatch(css, new RegExp(`[.]${name}(?![A-Za-z0-9_-])`), `.${name} is also styled in ${file}`);
+  }
+});
