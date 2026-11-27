@@ -30,7 +30,7 @@
 .board .sq.dark { background: var(--square-dark); }
 .board .sq.last { box-shadow: inset 0 0 0 100px rgba(255, 214, 64, .36); }
 .board .sq.selected { box-shadow: inset 0 0 0 100px rgba(40, 140, 120, .55); }
-.board .sq.check { background-image: radial-gradient(circle, rgba(230, 30, 30, .95) 25%, rgba(230, 30, 30, 0) 72%); }
+.board .sq.in-check { background-image: radial-gradient(circle, rgba(230, 30, 30, .95) 25%, rgba(230, 30, 30, 0) 72%); }
 .board .sq.target::after,
 .board .sq.capture::after {
   content: "";
@@ -40,7 +40,7 @@
 }
 .board .sq.target::after { inset: 35%; background: rgba(10, 60, 50, .55); }
 .board .sq.capture::after { inset: 4%; border: .9cqw solid rgba(10, 60, 50, .65); }
-.board .sq.hint { outline: 4px solid #1f6fe5; outline-offset: -4px; }
+.board .sq.hinted { outline: 4px solid #1f6fe5; outline-offset: -4px; }
 .board .sq:focus-visible { outline: 3px solid #1b6ef3; outline-offset: -3px; z-index: 1; }
 .board .sq.lifted > .piece { opacity: .25; }
 
