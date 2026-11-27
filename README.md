@@ -4,22 +4,23 @@ A free website to learn and play chess on a phone or PC. No payment, no login.
 
 ## Where we are
 
-Stage 1 of 5 is built: the **chess rules**. There is no playable screen yet.
+Stage 2 of 5 is built: **two people can play a full game on the same device**.
 
 | Stage | Part | State |
 |---|---|---|
 | 1 | Chess rules and tests | Built |
-| 2 | 2D board and friend game | Not started |
+| 2 | 2D board and friend game | Built |
 | 3 | Computer player | Not started |
 | 4 | Learn, Rules, Rankings | Not started |
-| 5 | 3D board, themes, home page | Preview only (`design/`) |
+| 5 | 3D board, themes, premium home page | Preview only (`design/`) |
 
-## Check the rules
+## Play and test on this computer
 
 Needs [Node.js](https://nodejs.org) 22 or newer. No packages to install.
 
 ```
-npm test
+npm start      then open http://localhost:8024
+npm test       checks the rules and the parts
 ```
 
 ## Folders
@@ -27,6 +28,13 @@ npm test
 | Folder | What is inside |
 |---|---|
 | `src/engine/` | Chess rules only. Other code imports `src/engine/index.js` |
+| `src/board/` | Drawing the board and following taps and drags |
+| `src/screens/` | The pages |
+| `src/shared/` | Saving, moving between pages, question boxes |
+| `themes/` | Board colours, piece drawings and piece colours |
+| `content/` | All visible text |
+| `styles/` | Page appearance |
+| `tools/` | Local test server |
 | `tests/` | Automatic tests |
 | `design/` | Look previews |
 | `docs/` | Design document and building plans |
