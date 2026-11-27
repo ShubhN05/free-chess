@@ -84,7 +84,7 @@ test('a game ending in one tab does not delete another game', () => {
 });
 
 test('the draw offer says who must answer', () => {
-  assert.equal(words.ask.offer.message, '{other}, {colour} offers a draw.');
+  assert.equal(words.ask.offer.message, '{colour} offers a draw. {other}, do you accept?');
 });
 
 test('a long press on iPhone does not start text selection', () => {
