@@ -1,11 +1,12 @@
 // One game: its history and its result.
-import { squareIndex } from './squares.js';
-import { START_FEN, parseFen } from './fen.js';
+import { squareIndex, squareName } from './squares.js';
+import { START_FEN, parseFen, toFen } from './fen.js';
 import { otherColor } from './attacks.js';
 import { legalMoves, applyMove, inCheck } from './moves.js';
 import { positionKey } from './repetition.js';
 import { isDeadPosition, canPossiblyMate } from './dead.js';
 import { claimReason, claimAfter } from './claims.js';
+import { writeSave, readSave, readEnding } from './save.js';
 
 export class Game {
   #positions;
@@ -136,5 +137,20 @@ export class Game {
     this.#record(move);
     this.#ending = { result: 'draw', reason };
     return this.status();
+  }
+
+  toJSON() {
+    return writeSave(toFen(this.#positions[0]), this.#moves, this.#ending);
+  }
+
+  // Rebuilds a saved game by replaying it. Throws if anything is wrong.
+  static fromJSON(data) {
+    const saved = readSave(data);
+    const game = new Game(saved.start);
+    for (const move of saved.moves) {
+      if (!game.play(move)) throw new Error('Damaged saved game: illegal move ' + move.from + move.to);
+    }
+    game.#ending = readEnding(saved.ending, game);
+    return game;
   }
 }
