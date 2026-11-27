@@ -99,7 +99,7 @@ export function lessonScreen(root, context, id) {
     if (!controller) return;
     const view = controller.view();
     const { task } = view;
-    board.draw({ ...view, orientation: task?.side ?? 'w' });
+    board.draw(view);
 
     const shownStage = words.stages[view.stage];
     stage.textContent = view.stage === 'done' ? shownStage

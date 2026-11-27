@@ -9,7 +9,7 @@ const PAUSE_MS = 2600; // time to read a line during "Play all"
 
 // What a board looks like when a stage has nothing of its own to add.
 const BLANK = {
-  marks: [], arrows: [], stars: [], lastMove: null, selected: null, targets: [], pending: null,
+  orientation: 'w', marks: [], arrows: [], stars: [], lastMove: null, selected: null, targets: [], pending: null,
   feedback: null, hint: null, wrong: 0, hintAllowed: false, shown: false, taskDone: false,
   choices: [], chosen: null, correct: null, explain: null,
 };

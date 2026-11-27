@@ -193,6 +193,16 @@ test('a promotion waits for the chosen piece', () => {
   assert.equal(c.view().taskDone, true);
 });
 
+test('a task is shown from the side that has to play it, and stays that way', () => {
+  const task = { goal: 'move', fen: '4k3/8/8/8/3pP3/8/8/4K3 b - e3', say: 's', accept: ['d4e3'] };
+  const { c } = open({ ...L, tries: [task] });
+  assert.equal(c.view().orientation, 'w');
+  c.go('try'); assert.equal(c.view().orientation, 'b');
+  c.move('d4e3'); assert.equal(c.view().orientation, 'b');
+  const other = open(moving).c; other.go('try'); other.drop('e2', 'e4');
+  assert.equal(other.view().orientation, 'w');
+});
+
 test('shuffle keeps the same items', () => {
   const list = [1, 2, 3, 4];
   const out = shuffle(list, () => 0);
