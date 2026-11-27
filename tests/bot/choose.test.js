@@ -42,6 +42,21 @@ test('claims a level draw, now or with a move', () => {
   assert.equal(chooseMove(g, 'hint', fast()).type, 'move');
 });
 
+test('a computer a rook ahead does not claim the fifty-move draw', () => {
+  for (const clock of [99, 100, 120]) {
+    for (const level of ['easy', 'medium', 'hard']) {
+      const g = new Game(`7k/8/8/8/8/8/8/KR6 w - - ${clock} 80`);
+      const answer = chooseMove(g, level, { random: () => 0.9, overrides: { timeMs: 300 } });
+      assert.equal(answer.type, 'move', `${level} at ${clock}`);
+    }
+  }
+});
+
+test('the side that is a rook behind does claim it', () => {
+  const g = new Game('7k/8/8/8/8/8/8/KR6 b - - 100 80');
+  assert.deepEqual(chooseMove(g, 'medium', fast()), { type: 'claim', move: null });
+});
+
 test('the game is left unchanged, and a finished game gets no answer', () => {
   const g = new Game(); chooseMove(g, 'easy', fast());
   assert.equal(g.history().length, 0);
