@@ -96,19 +96,22 @@ export class Game {
     this.#keys.push(positionKey(next));
   }
 
+  // Reverses the last action: a result a player set, a move, or (for a draw
+  // claimed with a move) both together.
   undo() {
-    if (this.#moves.length === 0 && !this.#ending) return false;
-    if (this.#moves.length > 0) {
+    const ending = this.#ending;
+    if (!ending && this.#moves.length === 0) return false;
+    this.#ending = null;
+    if (!ending || ending.withMove) {
       this.#moves.pop();
       this.#positions.pop();
       this.#keys.pop();
     }
-    this.#ending = null;
     return true;
   }
 
-  #end(result, reason) {
-    if (!this.status().over) this.#ending = { result, reason };
+  #end(result, reason, extra) {
+    if (!this.status().over) this.#ending = { result, reason, ...extra };
     return this.status();
   }
 
@@ -142,7 +145,7 @@ export class Game {
     const reason = claimAfter(this.position, move, this.#keys);
     this.#record(move);
     // A move that stalemates, say, has already ended the game by itself.
-    return this.#end('draw', reason);
+    return this.#end('draw', reason, { withMove: true });
   }
 
   toJSON() {
