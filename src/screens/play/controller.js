@@ -1,28 +1,94 @@
 // What each tap, drag and button does during a game. No screen code here.
-import { squareName } from '../../engine/index.js';
+import { squareName, squareIndex } from '../../engine/index.js';
 
 const PROMOTIONS = ['Q', 'R', 'B', 'N'];
 const named = ({ from, to }) => ({ from: squareName(from), to: squareName(to) });
+const colorOfPiece = piece => (piece === piece.toUpperCase() ? 'w' : 'b');
 
 export function createPlayController({
-  game, autoFlip = false, flipped = false, onChange = () => {},
+  game, autoFlip = false, flipped = false, mode = { type: 'friend' }, bot = null,
+  onChange = () => {},
 }) {
+  const vsComputer = mode.type === 'computer';
+  const human = vsComputer ? mode.human : null;
+
   let selected = null;
   let pending = null; // a question waiting for an answer
   let promoting = null; // the move waiting for a promotion choice
   let choosing = false; // picking the move for a draw claim
   let destroyed = false;
+  let thinking = null; // the computer's turn being worked out
+  let hinting = null; // a hint being worked out
+  let hint = null;
+  let botFailed = false;
 
   const over = () => game.status().over;
   const busy = () => destroyed || pending !== null;
-  const idle = () => !busy() && !over();
-  const changed = () => onChange();
+  const computerTurn = () => vsComputer && game.position.turn !== human;
+  const idle = () => !busy() && !over() && !computerTurn();
+
+  function stopBot() {
+    if (thinking || hinting) bot.cancel();
+    thinking = null;
+    hinting = null;
+  }
+
+  function stopHint() {
+    if (hinting) {
+      bot.cancel();
+      hinting = null;
+    }
+    hint = null;
+  }
+
+  // Starts the computer if it is its turn and nothing else is in the way.
+  function think() {
+    if (busy() || thinking || botFailed || !computerTurn() || over()) return;
+    const request = {};
+    thinking = request;
+    const current = () => thinking === request && !destroyed;
+    bot.think(game.toJSON(), mode.level).then(
+      answer => {
+        if (!current()) return;
+        thinking = null;
+        play(answer);
+        changed();
+      },
+      () => {
+        if (!current()) return;
+        thinking = null;
+        botFailed = true;
+        changed();
+      },
+    );
+  }
+
+  function changed() {
+    think();
+    onChange();
+  }
+
+  function moved() {
+    selected = null;
+    hint = null;
+    if (autoFlip && !vsComputer) flipped = false;
+  }
+
+  // Carries out the computer's answer.
+  function play(answer) {
+    let done = null;
+    if (answer?.type === 'move') done = game.play(answer.move);
+    if (answer?.type === 'claim') done = game.claimDraw(answer.move ?? undefined);
+    if (done) moved();
+    else botFailed = true;
+  }
 
   // The moves that may be made right now.
   const available = () => (choosing ? game.claimOptions().moves : game.legalMoves());
   const movable = square => idle() && available().some(move => move.from === square);
 
   function targets() {
+    if (computerTurn()) return [];
     const moves = available();
     if (selected === null) {
       if (!choosing) return [];
@@ -36,12 +102,8 @@ export function createPlayController({
     return [...found.values()];
   }
 
-  function moved() {
-    selected = null;
-    if (autoFlip) flipped = false;
-  }
-
   function attempt(from, to) {
+    stopHint();
     if (choosing) {
       pending = { type: 'claim', move: { from, to } };
       return;
@@ -56,11 +118,18 @@ export function createPlayController({
   const reaches = square => targets().some(target => target.square === square);
 
   function ask(question) {
-    if (!idle()) return;
+    stopBot();
     selected = null;
     choosing = false;
     pending = question;
     changed();
+  }
+
+  // In a computer game only your own moves can be taken back.
+  function canUndo() {
+    if (!vsComputer) return game.history().length > 0 || over();
+    return game.status().reason === 'resignation'
+      || game.history().some(move => colorOfPiece(move.piece) === human);
   }
 
   const answers = {
@@ -80,17 +149,21 @@ export function createPlayController({
     },
   };
 
-  return {
+  const controller = {
     game,
 
     view() {
       const { board, turn } = game.position;
       const status = game.status();
       const last = game.history().at(-1);
-      const options = game.claimOptions();
-      const base = autoFlip ? turn : 'w';
-      let claim = options.now || options.moves.length ? 'available' : 'none';
-      if (choosing) claim = 'choosing';
+      let claim = 'none';
+      if (!computerTurn()) {
+        const options = game.claimOptions();
+        if (options.now || options.moves.length) claim = 'available';
+        if (choosing) claim = 'choosing';
+      }
+      let base = autoFlip ? turn : 'w';
+      if (vsComputer) base = human;
       return {
         board,
         turn,
@@ -102,9 +175,14 @@ export function createPlayController({
         status,
         pending,
         claim,
-        canUndo: game.history().length > 0 || status.over,
+        canUndo: canUndo(),
         autoFlip,
         flipped,
+        mode,
+        thinking: thinking !== null,
+        hinting: hinting !== null,
+        hint,
+        botFailed,
       };
     },
 
@@ -132,7 +210,16 @@ export function createPlayController({
     },
 
     undo() {
-      if (busy() || !game.undo()) return;
+      if (busy() || !canUndo()) return;
+      const resigned = game.status().reason === 'resignation';
+      stopBot();
+      botFailed = false;
+      if (!game.undo()) return;
+      // Against the computer, go back to your own turn. Taking back a
+      // resignation changes nothing else: the game just carries on.
+      if (!resigned) {
+        while (computerTurn() && game.history().length) game.undo();
+      }
       choosing = false;
       moved();
       changed();
@@ -145,10 +232,12 @@ export function createPlayController({
     },
 
     resign() {
-      ask({ type: 'resign', color: game.position.turn });
+      if (busy() || over()) return;
+      ask({ type: 'resign', color: human ?? game.position.turn });
     },
 
     offerDraw() {
+      if (vsComputer || !idle()) return;
       ask({ type: 'draw-offer', by: game.position.turn });
     },
 
@@ -159,7 +248,39 @@ export function createPlayController({
       else if (now) pending = { type: 'claim', move: null };
       else if (moves.length) choosing = true;
       else return;
+      stopHint();
       selected = null;
+      changed();
+    },
+
+    hint() {
+      if (!vsComputer || !idle() || hinting) return;
+      const request = {};
+      hinting = request;
+      hint = null;
+      const current = () => hinting === request && !destroyed;
+      bot.think(game.toJSON(), 'hint').then(
+        answer => {
+          if (!current()) return;
+          hinting = null;
+          if (answer?.type === 'move') {
+            hint = { from: squareIndex(answer.move.from), to: squareIndex(answer.move.to) };
+          }
+          changed();
+        },
+        () => {
+          if (!current()) return;
+          hinting = null;
+          changed();
+        },
+      );
+      changed();
+    },
+
+    // Ask the computer again after it failed.
+    retry() {
+      if (busy() || !botFailed) return;
+      botFailed = false;
       changed();
     },
 
@@ -175,7 +296,11 @@ export function createPlayController({
     },
 
     destroy() {
+      stopBot();
       destroyed = true;
     },
   };
+
+  think(); // a restored game may be waiting for the computer
+  return controller;
 }
