@@ -1,8 +1,11 @@
 // Saving on this device only. Storage may be blocked or damaged, so nothing here throws.
 import { Game } from '../engine/index.js';
 
-const GAME_KEY = 'freechess.game';
+export const GAME_KEY = 'freechess.game';
 const SETTINGS_KEY = 'freechess.settings';
+
+// Tells one game from another when the site is open twice.
+export const newGameId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 // `backend` works like localStorage, or is null when there is none.
 export function createStore(backend) {
@@ -10,16 +13,21 @@ export function createStore(backend) {
     try { backend.removeItem(GAME_KEY); } catch { /* nothing to clear */ }
   }
 
+  function savedId() {
+    try { return JSON.parse(backend.getItem(GAME_KEY))?.id ?? ''; } catch { return null; }
+  }
+
   return {
     clearGame,
 
-    saveGame({ game, autoFlip = false, flipped = false }) {
+    saveGame({ id = '', game, autoFlip = false, flipped = false }) {
       if (game.status().over || game.history().length === 0) {
-        clearGame();
+        // Another tab may have saved a different game: leave that one alone.
+        if (savedId() === id) clearGame();
         return false;
       }
       try {
-        backend.setItem(GAME_KEY, JSON.stringify({ game: game.toJSON(), autoFlip, flipped }));
+        backend.setItem(GAME_KEY, JSON.stringify({ id, game: game.toJSON(), autoFlip, flipped }));
         return true;
       } catch {
         return false;
@@ -34,7 +42,8 @@ export function createStore(backend) {
         const data = JSON.parse(saved);
         const game = Game.fromJSON(data.game);
         if (game.status().over) throw new Error('a finished game is not resumed');
-        return { game, autoFlip: data.autoFlip === true, flipped: data.flipped === true };
+        const id = typeof data.id === 'string' ? data.id : '';
+        return { id, game, autoFlip: data.autoFlip === true, flipped: data.flipped === true };
       } catch {
         clearGame();
         return null;

@@ -5,6 +5,7 @@ import { pieceElement, applyThemeColours } from '../../board/2d/pieces.js';
 import { loadTheme, DEFAULTS } from '../../../themes/index.js';
 import { el } from '../../shared/dom.js';
 import { showDialog } from '../../shared/dialog.js';
+import { GAME_KEY, newGameId } from '../../shared/storage.js';
 import { createPlayController } from './controller.js';
 import { capturedPieces, moveRows, statusText, fill } from './view-model.js';
 import text from '../../../content/play.js';
@@ -23,7 +24,7 @@ export function gameScreen(root, context) {
   const session = context.session ?? store.loadGame();
   context.session = null;
   if (!session) {
-    go('play');
+    go('play', { replace: true });
     return null;
   }
 
@@ -35,6 +36,8 @@ export function gameScreen(root, context) {
   let asked = null; // the question now on screen
   let endShown = false;
   let gone = false;
+  let gameId = '';
+  let savedState = ''; // what was last saved, so that only real changes are written
 
   const button = (label, onclick, extra = '') =>
     el('button', { type: 'button', class: `btn ${extra}`.trim(), onclick }, label);
@@ -105,7 +108,8 @@ export function gameScreen(root, context) {
     } else if (question.type === 'resign') {
       yesNo(asks.resign, fill(asks.resign.message, { colour: colour[question.color] }), answer);
     } else if (question.type === 'draw-offer') {
-      yesNo(asks.offer, fill(asks.offer.message, { colour: colour[question.by] }), answer);
+      const names_ = { colour: colour[question.by], other: colour[otherColor(question.by)] };
+      yesNo(asks.offer, fill(asks.offer.message, names_), answer);
     } else {
       let message = asks.claim.now;
       if (question.move) {
@@ -132,7 +136,7 @@ export function gameScreen(root, context) {
       if (value === 'home') go('home');
       if (value === 'again') {
         const { autoFlip } = controller.view();
-        begin({ game: new Game(), autoFlip, flipped: false });
+        begin({ id: newGameId(), game: new Game(), autoFlip, flipped: false });
       }
     });
   }
@@ -165,10 +169,18 @@ export function gameScreen(root, context) {
     moves.scrollTop = moves.scrollHeight;
   }
 
+  const stateOf = ({ autoFlip, flipped }) =>
+    JSON.stringify([controller.game.toJSON(), autoFlip, flipped]);
+
   function update() {
     const view = controller.view();
     const message = statusText(view.status, view.turn);
-    store.saveGame({ game: controller.game, autoFlip: view.autoFlip, flipped: view.flipped });
+    const state = stateOf(view);
+    if (state !== savedState) {
+      savedState = state;
+      const { autoFlip, flipped } = view;
+      store.saveGame({ id: gameId, game: controller.game, autoFlip, flipped });
+    }
 
     board.setOrientation(view.orientation);
     board.setPosition(view.board);
@@ -207,9 +219,21 @@ export function gameScreen(root, context) {
     controller?.destroy();
     endShown = false;
     asked = null;
+    gameId = start.id ?? '';
     controller = createPlayController({ ...start, onChange: update });
+    savedState = stateOf(controller.view());
     update();
   }
+
+  // The same game was played in another tab: show its newest state here.
+  function follow(event) {
+    if (event.key !== GAME_KEY || !board) return;
+    const saved = store.loadGame();
+    if (!saved || saved.id !== gameId) return;
+    dialog?.close();
+    begin(saved);
+  }
+  window.addEventListener('storage', follow);
 
   async function open() {
     const [boardTheme, style, colours] = await Promise.all(
@@ -232,6 +256,7 @@ export function gameScreen(root, context) {
 
   return () => {
     gone = true;
+    window.removeEventListener('storage', follow);
     dialog?.close();
     controller?.destroy();
     board?.destroy();
