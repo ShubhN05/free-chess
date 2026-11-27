@@ -1,5 +1,7 @@
 // Turning game data into the things the page shows. No screen code here.
-import { parseFen, applyMove, toSan } from '../../engine/index.js';
+import {
+  parseFen, applyMove, toSan, squareName,
+} from '../../engine/index.js';
 import text from '../../../content/play.js';
 
 const STRONGEST_FIRST = 'QRBNP';
@@ -35,6 +37,7 @@ export function moveRows(startFen, history) {
 export function resultText(status, turn, mode) {
   const message = statusText(status, turn);
   if (mode.type !== 'computer' || !status.over || status.result === 'draw') return message;
+  if (status.reason === 'resignation' && status.result !== mode.human) return text.game.resigned;
   return (status.result === mode.human ? text.game.youWin : text.game.computerWins) + message;
 }
 
@@ -42,5 +45,13 @@ export function statusText({ over, result, reason, check }, turn) {
   const { status, colour } = text;
   if (!over) return fill(status.turn, { colour: colour[turn] }) + (check ? status.check : '');
   if (result === 'draw') return status.draws[reason];
-  return fill(status.wins[reason], { colour: colour[result] });
+  const loser = colour[result === 'w' ? 'b' : 'w'];
+  return fill(status.wins[reason], { colour: colour[result], loser });
+}
+
+// The suggested move in words, for everyone including screen reader users.
+export function hintText(hint, board) {
+  if (!hint) return '';
+  const piece = text.board.pieces[board[hint.from].toUpperCase()];
+  return fill(text.game.hintWords, { piece, from: squareName(hint.from), to: squareName(hint.to) });
 }
