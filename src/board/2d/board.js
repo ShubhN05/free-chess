@@ -36,6 +36,7 @@ export function createBoard(container, { onTap, onDragStart, onDrop, canDrag, de
         highlights.check === square && 'check',
         (highlights.lastMove?.from === square || highlights.lastMove?.to === square) && 'last',
         target && (target.capture ? 'capture' : 'target'),
+        (highlights.hint?.from === square || highlights.hint?.to === square) && 'hint',
         lifted === square && 'lifted'].filter(Boolean).join(' ');
       button.style.gridColumn = col + 1;
       button.style.gridRow = row + 1;

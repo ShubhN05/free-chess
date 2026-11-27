@@ -46,12 +46,18 @@ export default {
   },
 
   game: {
-    title: 'Friend game',
+    youPlay: 'You play {colour} · {level}',
+    thinking: 'Computer is thinking…',
+    failed: 'The computer could not move.',
+    retry: 'Try again',
+    youWin: 'You win. ',
+    computerWins: 'The computer wins. ',
     moves: 'Moves',
     noMoves: 'No moves yet.',
     takenBy: 'Taken by {colour}',
     choose: 'Draw claim: tap a ringed piece, then the marked square.',
     buttons: {
+      hint: 'Hint',
       undo: 'Undo',
       flip: 'Flip',
       claim: 'Claim draw',
@@ -65,7 +71,13 @@ export default {
 
   ask: {
     promotion: { title: 'Promote your pawn', message: 'Choose a piece.', cancel: 'Cancel' },
-    resign: { title: 'Resign', message: '{colour}, do you want to resign?', yes: 'Resign', no: 'Keep playing' },
+    resign: {
+      title: 'Resign',
+      message: '{colour}, do you want to resign?',
+      mine: 'Do you want to resign?',
+      yes: 'Resign',
+      no: 'Keep playing',
+    },
     offer: { title: 'Draw offer', message: '{other}, {colour} offers a draw.', yes: 'Accept', no: 'Refuse' },
     claim: {
       title: 'Claim a draw',
