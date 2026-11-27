@@ -6,6 +6,7 @@ import { fill } from '../../shared/fill.js';
 import text from '../../../content/learn-ui.js';
 import { createLessonBoard, loadLessonTheme } from './lesson-board.js';
 import { createChoices } from './choices.js';
+import { setRow, setUsable } from '../../shared/row.js';
 
 const NO_QUESTION = { choices: [], chosen: null, correct: null, explain: null };
 
@@ -56,12 +57,12 @@ export function reviewScreen(root, context) {
     if (view.stage === 'summary') line = `${fill(words.summary, view)} ${words.again}`;
     if (say.textContent !== line) say.textContent = line;
     choices.update(asking ? view : NO_QUESTION);
+    setUsable(next, view.correct === true);
     // Rebuilt only when the page changes kind, so buttons keep their places.
     if (controls.dataset.row !== String(asking)) {
       controls.dataset.row = String(asking);
-      controls.replaceChildren(...(asking ? [next, openTopic] : [done]));
+      setRow(controls, asking ? [next, openTopic] : [done]);
     }
-    next.disabled = view.correct !== true;
   }
 
   async function open() {

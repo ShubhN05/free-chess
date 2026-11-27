@@ -1,5 +1,6 @@
 // The answers of a question, and what is said about the one picked.
 import { el } from '../../shared/dom.js';
+import { setRow } from '../../shared/row.js';
 import text from '../../../content/learn-ui.js';
 
 export function createChoices(onChoose) {
@@ -20,7 +21,7 @@ export function createChoices(onChoose) {
         buttons = choices.map((choice, i) => el('button', {
           type: 'button', class: 'answer', onclick: () => onChoose(i),
         }, choice));
-        list.replaceChildren(...buttons);
+        setRow(list, buttons);
       }
       buttons.forEach((button, i) => {
         button.classList.toggle('right', i === chosen && correct === true);

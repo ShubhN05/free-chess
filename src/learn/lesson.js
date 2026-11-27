@@ -16,6 +16,7 @@ const BLANK = {
 
 export function createLessonController(lesson, {
   random = Math.random, schedule, onChange = () => {}, onMiss = () => {}, onDone = () => {},
+  alreadyDone = false,
 } = {}) {
   const parts = { watch: lesson.watch, try: lesson.tries, check: lesson.checks, done: [] };
   const passed = new Set(); // tasks that Next may leave
@@ -107,7 +108,7 @@ export function createLessonController(lesson, {
     view() {
       const shared = {
         ...BLANK, stage, index, total: parts[stage].length, playing,
-        canBack: canBack(), canNext: canNext(), ticked: finished, task: null,
+        canBack: canBack(), canNext: canNext(), ticked: finished || alreadyDone, task: null,
       };
       if (stage === 'watch') return { ...shared, ...watch.view(), say: parts.watch[index].say };
       if (stage === 'try') {

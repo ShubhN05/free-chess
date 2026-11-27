@@ -7,10 +7,10 @@ import { createLessonController } from '../../learn/lesson.js';
 import { fill } from '../../shared/fill.js';
 import text from '../../../content/learn-ui.js';
 import { promotionQuestion } from '../promotion.js';
-import {
-  createLessonBoard, loadLessonTheme, spokenMove, pieceName,
-} from './lesson-board.js';
+import { createLessonBoard, loadLessonTheme, spokenMove } from './lesson-board.js';
 import { createChoices } from './choices.js';
+import { feedbackText } from './feedback.js';
+import { setRow, setUsable } from '../../shared/row.js';
 
 // Which buttons each part of a lesson shows, in order.
 const CONTROLS = {
@@ -19,20 +19,6 @@ const CONTROLS = {
   check: ['back', 'next'],
   done: ['back', 'nextTopic', 'library', 'practise', 'again'],
 };
-
-// The sentence under the board after a try.
-function feedbackText(feedback, task) {
-  if (!feedback) return '';
-  const words = text.lesson.feedback;
-  const { kind, guard, say } = feedback;
-  if (say) return say;
-  if (kind === 'guarded') return fill(words.guarded, { piece: pieceName(guard) });
-  if (task.goal === 'tap') {
-    if (kind === 'right') return words.tapRight;
-    if (kind === 'not-it') return words.tapWrong;
-  }
-  return words[kind];
-}
 
 export function lessonScreen(root, context, id) {
   const { go, progress } = context;
@@ -119,16 +105,16 @@ export function lessonScreen(root, context, id) {
     const names = CONTROLS[view.stage].filter(name =>
       (name !== 'nextTopic' || following)
       && (name !== 'practise' || (hasTries && !view.ticked)));
+    setUsable(buttons.back, view.canBack);
+    setUsable(buttons.next, view.canNext);
+    setUsable(buttons.hint, view.hintAllowed);
+    setUsable(buttons.showMe, !view.taskDone);
+    buttons.playAll.textContent = view.playing ? words.stop : words.playAll;
     // Only a change of stage rebuilds the row, so buttons keep their places.
     if (controls.dataset.row !== names.join()) {
       controls.dataset.row = names.join();
-      controls.replaceChildren(...names.map(name => buttons[name]));
+      setRow(controls, names.map(name => buttons[name]));
     }
-    buttons.back.disabled = !view.canBack;
-    buttons.next.disabled = !view.canNext;
-    buttons.playAll.textContent = view.playing ? words.stop : words.playAll;
-    buttons.hint.disabled = !view.hintAllowed;
-    buttons.showMe.disabled = view.taskDone;
 
     if (view.pending) {
       if (view.pending !== asked) {
@@ -163,6 +149,7 @@ export function lessonScreen(root, context, id) {
       movable: name => controller.movable(name),
     });
     controller = createLessonController(lesson, {
+      alreadyDone: progress.isDone(id),
       onChange: update,
       onMiss: check => progress.miss(id, check),
       onDone: () => progress.markDone(id),

@@ -36,6 +36,8 @@ export function createBoard(container, { onTap, onDragStart, onDrop, canDrag, de
       const dark = (square % 8 + Math.floor(square / 8)) % 2 === 0;
       const starred = marks.stars.includes(square);
       const marked = marks.marks.includes(square);
+      const hinted = [highlights.hint?.from, highlights.hint?.to, highlights.hint?.square]
+        .includes(square);
       button.className = ['sq', dark ? 'dark' : 'light',
         marked && 'marked',
         starred && 'starred',
@@ -43,13 +45,12 @@ export function createBoard(container, { onTap, onDragStart, onDrop, canDrag, de
         highlights.check === square && 'in-check',
         (highlights.lastMove?.from === square || highlights.lastMove?.to === square) && 'last',
         target && (target.capture ? 'capture' : 'target'),
-        [highlights.hint?.from, highlights.hint?.to, highlights.hint?.square].includes(square)
-          && 'hinted',
+        hinted && 'hinted',
         lifted === square && 'lifted'].filter(Boolean).join(' ');
       button.style.gridColumn = col + 1;
       button.style.gridRow = row + 1;
       button.setAttribute('aria-label',
-        describe(squareName(square), piece, { starred, marked }));
+        describe(squareName(square), piece, { starred, marked, hinted }));
       const name = squareName(square);
       button.replaceChildren(...[
         col === 0 && el('span', { class: 'coord rank', 'aria-hidden': 'true' }, name[1]),

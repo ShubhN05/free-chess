@@ -8,15 +8,16 @@ import play from '../../../content/play.js';
 import text from '../../../content/learn-ui.js';
 
 const colourOf = piece => (piece === piece.toUpperCase() ? 'w' : 'b');
-export const pieceName = piece => play.board.pieces[piece.toUpperCase()];
+const pieceName = piece => play.board.pieces[piece.toUpperCase()];
 
 // "e4, white pawn, star", for screen readers.
 function describe(square, piece, state) {
   const what = piece
     ? `${play.colour[colourOf(piece)].toLowerCase()} ${pieceName(piece)}`
     : text.lesson.boardEmpty;
-  return [square, what, state.starred && text.lesson.starred, state.marked && text.lesson.marked]
-    .filter(Boolean).join(', ');
+  const extras = ['starred', 'marked', 'hinted']
+    .map(name => state[name] && text.lesson[name]);
+  return [square, what, ...extras].filter(Boolean).join(', ');
 }
 
 // What just happened, in words.
