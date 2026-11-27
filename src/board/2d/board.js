@@ -5,10 +5,12 @@ import { el } from '../../shared/dom.js';
 import { cellOf, squareAt } from './layout.js';
 import { createDragTracker } from './drag.js';
 import { pieceElement, applyThemeColours } from './pieces.js';
+import { createOverlay, starElement } from './marks.js';
 
 export function createBoard(container, { onTap, onDragStart, onDrop, canDrag, describe }) {
   let position = Array(64).fill(null);
   let highlights = { selected: null, targets: [], lastMove: null, check: null };
+  let marks = { stars: [], marks: [], arrows: [] };
   let orientation = 'w';
   let theme = null;
   let lifted = null; // the square whose piece is being dragged
@@ -22,7 +24,8 @@ export function createBoard(container, { onTap, onDragStart, onDrop, canDrag, de
     // Keyboard activation only; pointers are handled by the drag tracker.
     onclick: event => { if (event.detail === 0) onTap(square); },
   }));
-  grid.append(...squares);
+  const overlay = createOverlay();
+  grid.append(...squares, overlay.element);
   container.append(frame);
 
   function draw() {
@@ -31,23 +34,31 @@ export function createBoard(container, { onTap, onDragStart, onDrop, canDrag, de
       const piece = position[square];
       const target = highlights.targets.find(t => t.square === square);
       const dark = (square % 8 + Math.floor(square / 8)) % 2 === 0;
+      const starred = marks.stars.includes(square);
+      const marked = marks.marks.includes(square);
       button.className = ['sq', dark ? 'dark' : 'light',
+        marked && 'marked',
+        starred && 'starred',
         highlights.selected === square && 'selected',
         highlights.check === square && 'in-check',
         (highlights.lastMove?.from === square || highlights.lastMove?.to === square) && 'last',
         target && (target.capture ? 'capture' : 'target'),
-        (highlights.hint?.from === square || highlights.hint?.to === square) && 'hinted',
+        [highlights.hint?.from, highlights.hint?.to, highlights.hint?.square].includes(square)
+          && 'hinted',
         lifted === square && 'lifted'].filter(Boolean).join(' ');
       button.style.gridColumn = col + 1;
       button.style.gridRow = row + 1;
-      button.setAttribute('aria-label', describe(squareName(square), piece));
+      button.setAttribute('aria-label',
+        describe(squareName(square), piece, { starred, marked }));
       const name = squareName(square);
       button.replaceChildren(...[
         col === 0 && el('span', { class: 'coord rank', 'aria-hidden': 'true' }, name[1]),
         row === 7 && el('span', { class: 'coord file', 'aria-hidden': 'true' }, name[0]),
         piece && theme && pieceElement(piece, theme.style),
+        starred && starElement(),
       ].filter(Boolean));
     });
+    overlay.draw(marks.arrows, orientation);
   }
 
   function removeGhost() {
@@ -101,6 +112,8 @@ export function createBoard(container, { onTap, onDragStart, onDrop, canDrag, de
   return {
     setPosition(board) { position = board; draw(); },
     setHighlights(next) { highlights = next; draw(); },
+    // Stars to collect, squares to point out and arrows showing an idea.
+    setMarks(next) { marks = next; draw(); },
     setOrientation(color) { orientation = color; draw(); },
     setTheme(next) { theme = next; applyThemeColours(frame, next); draw(); },
     destroy() {
