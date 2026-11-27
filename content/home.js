@@ -10,9 +10,9 @@ export default {
   soon: 'Coming soon',
   cards: [
     { name: 'Play', text: 'Play the computer or a friend.', glyph: '♚', route: 'play' },
-    { name: 'Learn the moves', text: 'Practise one piece at a time.', glyph: '♞' },
-    { name: 'Rules', text: 'Check, checkmate, castling and more.', glyph: '♜' },
-    { name: 'Rankings', text: 'Piece values, ratings and titles.', glyph: '♛' },
+    { name: 'Learn the moves', text: 'Lessons from the first square, step by step.', glyph: '♞', route: 'learn' },
+    { name: 'Rules', text: 'Check, checkmate, castling and more.', glyph: '♜', route: 'learn/rules' },
+    { name: 'Rankings', text: 'Piece values, ratings and titles.', glyph: '♛', route: 'learn/rankings' },
     { name: 'Themes', text: 'Pick your board and pieces.', glyph: '♝' },
   ],
 };

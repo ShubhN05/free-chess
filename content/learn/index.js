@@ -94,7 +94,7 @@ export default [
     topic(70, 'prevention', "Stopping the opponent's idea", E),
     topic(71, 'attack-defence', 'Attack and defence', E),
   ] },
-  { id: 'rankings', title: 'Professional and rankings', topics: [
+  { id: 'rankings', title: 'Professional and rankings', seeAlso: ['square-names', 'piece-values'], topics: [
     topic(72, 'ratings', 'Ratings', B),
     topic(73, 'titles', "Titles, including women's titles", B),
     topic(74, 'studying-games', 'Studying your own games', I),
