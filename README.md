@@ -1,52 +1,39 @@
 # Free Chess
 
-**Play now: https://shubhn05.github.io/free-chess/**  ·  [Stages and going back](STAGES.md)
+**Play now: https://shubhn05.github.io/free-chess/**
 
-A free website to learn and play chess on a phone or PC. No payment, no login.
+Chess for everyone, free, in your browser. No payment, no login.
 
-## Where we are
+## Why we made this
 
-Stage 3 of 5 is built: **play the computer (Easy, Medium, Hard) or a friend**.
+Many chess apps charge money to teach chess. Learning a game should not depend
+on what you can pay. Free Chess is made so that anyone with a phone or a
+computer can open one link and play, and learn.
 
-| Stage | Part | State |
-|---|---|---|
-| 1 | Chess rules and tests | Built |
-| 2 | 2D board and friend game | Built |
-| 3 | Computer player | Built |
-| 4 | Learn, Rules, Rankings | Not started |
-| 5 | 3D board, themes, premium home page | Preview only (`design/`) |
+## What you can do today
 
-## Play and test on this computer
+- **Play the computer** at Easy, Medium or Hard, as White, Black or Random
+- **Play a friend** on the same phone or computer
+- Tap or drag the pieces and see where each one can move
+- Ask for a **Hint**, take a move back with **Undo**, or turn the board
+- See your moves in standard chess notation
+- Leave and come back: your unfinished game is kept on your own device
 
-Needs [Node.js](https://nodejs.org) 22 or newer. No packages to install.
+## Coming soon
 
-```
-npm start      then open http://localhost:8024
-npm test       checks the rules and the parts
-```
+- **Learn the moves**, one piece at a time
+- **Rules** in simple words
+- **Rankings**: piece values, player ratings and titles
+- More boards and pieces, and a 3D board
 
-## Folders
+## What to expect
 
-| Folder | What is inside |
-|---|---|
-| `src/engine/` | Chess rules only. Other code imports `src/engine/index.js` |
-| `src/bot/` | The computer player; it asks the engine which moves are legal |
-| `src/board/` | Drawing the board and following taps and drags |
-| `src/screens/` | The pages |
-| `src/shared/` | Saving, moving between pages, question boxes |
-| `themes/` | Board colours, piece drawings and piece colours |
-| `content/` | All visible text |
-| `styles/` | Page appearance |
-| `tools/` | Local test server |
-| `tests/` | Automatic tests |
-| `design/` | Look previews |
-| `docs/` | Design document and building plans |
-
-## Rules followed
-
-The standard [FIDE Laws of Chess](https://handbook.fide.com/chapter/E012023).
-One limit: some very rare dead positions are not detected at once; those games
-end by the five-times repetition or 75-move rule.
+- The standard rules of chess ([FIDE Laws of Chess](https://handbook.fide.com/chapter/E012023)),
+  including castling, en passant, promotion and every kind of draw. Some very
+  rare positions where nobody can win end a little later than in tournament play.
+- The computer suits beginners and casual players. It is not an expert.
+- It works in a recent phone or computer browser.
+- Your games stay on your device. There are no accounts and no payments.
 
 ## Licence
 
