@@ -3,11 +3,11 @@ import {
   parseFen, applyMove, toSan, squareName,
 } from '../../engine/index.js';
 import text from '../../../content/play.js';
+import { fill } from '../../shared/fill.js';
 
 const STRONGEST_FIRST = 'QRBNP';
 
-export const fill = (template, values) =>
-  template.replace(/\{(\w+)\}/g, (_, name) => values[name]);
+export { fill };
 
 // The pieces each side has taken.
 export function capturedPieces(history) {

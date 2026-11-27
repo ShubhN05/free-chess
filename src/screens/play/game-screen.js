@@ -12,6 +12,7 @@ import {
   capturedPieces, moveRows, resultText, hintText, fill,
 } from './view-model.js';
 import { resolveColour } from './setup-model.js';
+import { promotionQuestion } from '../promotion.js';
 import text from '../../../content/play.js';
 
 const otherColor = color => (color === 'w' ? 'b' : 'w');
@@ -99,24 +100,9 @@ export function gameScreen(root, context) {
 
   function askQuestion(question) {
     const answer = value => controller.answer(value);
-    const { ask: asks, colour, board: names } = text;
+    const { ask: asks, colour } = text;
     if (question.type === 'promotion') {
-      const choices = ['Q', 'R', 'B', 'N'].map(type => {
-        const piece = question.color === 'w' ? type : type.toLowerCase();
-        return {
-          label: el('span', { class: 'choice-piece' },
-            pieceElement(piece, theme.style), el('small', {}, names.pieces[type])),
-          value: type,
-          name: names.pieces[type],
-        };
-      });
-      ask({
-        title: asks.promotion.title,
-        message: asks.promotion.message,
-        buttons: [...choices, { label: asks.promotion.cancel, value: null }],
-        dismissValue: null,
-        dismissOnOutside: true,
-      }, answer);
+      ask(promotionQuestion(question.color, theme), answer);
     } else if (question.type === 'resign') {
       const message = controller.view().mode.type === 'computer'
         ? asks.resign.mine
