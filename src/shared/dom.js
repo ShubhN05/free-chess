@@ -7,6 +7,7 @@ export function el(tag, attributes = {}, ...children) {
       element.addEventListener(name.slice(2), value);
     } else element.setAttribute(name, value === true ? '' : value);
   }
-  element.append(...children.flat().filter(child => child !== null && child !== false));
+  element.append(...children.flat()
+    .filter(child => child !== null && child !== undefined && child !== false));
   return element;
 }

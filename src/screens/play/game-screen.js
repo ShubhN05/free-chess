@@ -6,8 +6,12 @@ import { loadTheme, DEFAULTS } from '../../../themes/index.js';
 import { el } from '../../shared/dom.js';
 import { showDialog } from '../../shared/dialog.js';
 import { GAME_KEY, newGameId } from '../../shared/storage.js';
+import { createBotClient } from '../../bot/client.js';
 import { createPlayController } from './controller.js';
-import { capturedPieces, moveRows, statusText, fill } from './view-model.js';
+import {
+  capturedPieces, moveRows, resultText, fill,
+} from './view-model.js';
+import { resolveColour } from './setup-model.js';
 import text from '../../../content/play.js';
 
 const otherColor = color => (color === 'w' ? 'b' : 'w');
@@ -29,6 +33,7 @@ export function gameScreen(root, context) {
   }
 
   const words = text.game;
+  const bot = createBotClient();
   let controller = null;
   let board = null;
   let theme = null;
@@ -42,6 +47,7 @@ export function gameScreen(root, context) {
   const button = (label, onclick, extra = '') =>
     el('button', { type: 'button', class: `btn ${extra}`.trim(), onclick }, label);
   const buttons = {
+    hint: button(words.buttons.hint, () => controller?.hint(), 'gold'),
     undo: button(words.buttons.undo, () => controller?.undo()),
     flip: button(words.buttons.flip, () => controller?.flip()),
     claim: button(words.buttons.claim, () => controller?.claim(), 'gold'),
@@ -53,12 +59,17 @@ export function gameScreen(root, context) {
 
   const status = el('p', { class: 'status', role: 'status' });
   const hint = el('p', { class: 'hint' });
+  const versus = el('p', { class: 'versus' });
+  const trouble = el('p', { class: 'trouble', role: 'alert' },
+    words.failed, button(words.retry, () => controller?.retry()));
+  trouble.hidden = true;
+  buttons.hint.hidden = true;
   const above = el('div', { class: 'taken' });
   const below = el('div', { class: 'taken' });
   const slot = el('div', { class: 'board-slot' });
   const moves = el('ol', { class: 'moves' });
   const page = el('div', { class: 'game' },
-    el('div', { class: 'board-column' }, status, above, slot, below),
+    el('div', { class: 'board-column' }, status, versus, trouble, above, slot, below),
     el('div', { class: 'side' },
       el('div', { class: 'actions' }, Object.values(buttons)),
       hint,
@@ -106,7 +117,10 @@ export function gameScreen(root, context) {
         dismissOnOutside: true,
       }, answer);
     } else if (question.type === 'resign') {
-      yesNo(asks.resign, fill(asks.resign.message, { colour: colour[question.color] }), answer);
+      const message = controller.view().mode.type === 'computer'
+        ? asks.resign.mine
+        : fill(asks.resign.message, { colour: colour[question.color] });
+      yesNo(asks.resign, message, answer);
     } else if (question.type === 'draw-offer') {
       const names_ = { colour: colour[question.by], other: colour[otherColor(question.by)] };
       yesNo(asks.offer, fill(asks.offer.message, names_), answer);
@@ -119,6 +133,25 @@ export function gameScreen(root, context) {
       }
       yesNo(asks.claim, message, answer);
     }
+  }
+
+  // The same opponent again; a "random" colour is drawn afresh.
+  function nextMode(mode) {
+    if (mode.type !== 'computer' || store.loadChoice().colour !== 'random') return mode;
+    return { ...mode, human: resolveColour('random') };
+  }
+
+  // "You play White · Easy", and whether the computer is busy.
+  function drawVersus(view) {
+    if (view.mode.type !== 'computer') {
+      versus.replaceChildren();
+      return;
+    }
+    const line = fill(words.youPlay, {
+      colour: text.colour[view.mode.human], level: text.setup.levels[view.mode.level],
+    });
+    versus.replaceChildren(...[line,
+      view.thinking && el('span', { class: 'thinking' }, ` · ${words.thinking}`)].filter(Boolean));
   }
 
   function showEnd(message) {
@@ -135,8 +168,10 @@ export function gameScreen(root, context) {
     }, value => {
       if (value === 'home') go('home');
       if (value === 'again') {
-        const { autoFlip } = controller.view();
-        begin({ id: newGameId(), game: new Game(), autoFlip, flipped: false });
+        const { autoFlip, mode } = controller.view();
+        begin({
+          id: newGameId(), game: new Game(), autoFlip, flipped: false, mode: nextMode(mode),
+        });
       }
     });
   }
@@ -174,12 +209,13 @@ export function gameScreen(root, context) {
 
   function update() {
     const view = controller.view();
-    const message = statusText(view.status, view.turn);
+    const message = resultText(view.status, view.turn, view.mode);
+    const computer = view.mode.type === 'computer';
     const state = stateOf(view);
     if (state !== savedState) {
       savedState = state;
-      const { autoFlip, flipped } = view;
-      store.saveGame({ id: gameId, game: controller.game, autoFlip, flipped });
+      const { autoFlip, flipped, mode } = view;
+      store.saveGame({ id: gameId, game: controller.game, autoFlip, flipped, mode });
     }
 
     board.setOrientation(view.orientation);
@@ -197,8 +233,12 @@ export function gameScreen(root, context) {
     buttons.undo.disabled = !view.canUndo;
     buttons.claim.hidden = view.claim === 'none';
     buttons.claim.textContent = words.buttons[view.claim === 'choosing' ? 'cancelClaim' : 'claim'];
-    buttons.offer.hidden = view.status.over;
+    buttons.offer.hidden = computer || view.status.over;
     buttons.resign.hidden = view.status.over;
+    buttons.hint.hidden = !computer || view.status.over;
+    buttons.hint.disabled = view.thinking || view.hinting;
+    trouble.hidden = !view.botFailed;
+    drawVersus(view);
 
     if (!view.status.over) endShown = false;
     if (view.pending) {
@@ -220,7 +260,7 @@ export function gameScreen(root, context) {
     endShown = false;
     asked = null;
     gameId = start.id ?? '';
-    controller = createPlayController({ ...start, onChange: update });
+    controller = createPlayController({ ...start, bot, onChange: update });
     savedState = stateOf(controller.view());
     update();
   }
@@ -259,6 +299,7 @@ export function gameScreen(root, context) {
     window.removeEventListener('storage', follow);
     dialog?.close();
     controller?.destroy();
+    bot.destroy();
     board?.destroy();
   };
 }
