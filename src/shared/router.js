@@ -9,8 +9,11 @@ export function routeName(hash) {
 export function createRouter(root, screens, context) {
   let cleanup = null;
 
-  context.go = name => {
-    location.hash = name === 'home' ? '#/' : '#/' + name;
+  // `replace` is for redirects, so the Back button does not land on them again.
+  context.go = (name, { replace = false } = {}) => {
+    const address = name === 'home' ? '#/' : '#/' + name;
+    if (replace) location.replace(address);
+    else location.hash = address;
   };
 
   function show() {

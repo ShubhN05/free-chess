@@ -62,7 +62,7 @@ export default {
   ask: {
     promotion: { title: 'Promote your pawn', message: 'Choose a piece.', cancel: 'Cancel' },
     resign: { title: 'Resign', message: '{colour}, do you want to resign?', yes: 'Resign', no: 'Keep playing' },
-    offer: { title: 'Draw offer', message: '{colour} offers a draw.', yes: 'Accept', no: 'Refuse' },
+    offer: { title: 'Draw offer', message: '{other}, {colour} offers a draw.', yes: 'Accept', no: 'Refuse' },
     claim: {
       title: 'Claim a draw',
       now: 'Claim a draw in this position?',

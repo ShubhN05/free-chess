@@ -2,6 +2,7 @@
 import { Game } from '../../engine/index.js';
 import { el } from '../../shared/dom.js';
 import { showDialog } from '../../shared/dialog.js';
+import { newGameId } from '../../shared/storage.js';
 import text from '../../../content/play.js';
 
 export function setupScreen(root, context) {
@@ -30,7 +31,7 @@ export function setupScreen(root, context) {
       if (!await dialog.result) return;
       store.clearGame();
     }
-    open({ game: new Game(), autoFlip: turn.checked, flipped: false });
+    open({ id: newGameId(), game: new Game(), autoFlip: turn.checked, flipped: false });
   }
 
   function resume() {

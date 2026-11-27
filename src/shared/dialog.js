@@ -1,5 +1,6 @@
 // Question boxes.
 import { el } from './dom.js';
+import { createPressGuard } from './press-guard.js';
 
 // buttons: [{ label (text or element), value, primary, name }]
 // Resolves once with a button's value, or dismissValue if closed another way.
@@ -10,6 +11,7 @@ export function showDialog({
   let open = true;
   let settle;
   const result = new Promise(resolve => { settle = resolve; });
+  const ready = createPressGuard();
 
   const choices = buttons.map(button => el('button', {
     type: 'button',
@@ -17,7 +19,7 @@ export function showDialog({
     'aria-label': button.name,
     // Focus starts on the safe choice, so Enter does no harm.
     autofocus: dismissValue !== undefined && button.value === dismissValue,
-    onclick: () => finish(button.value),
+    onclick: () => { if (ready()) finish(button.value); },
   }, button.label));
 
   const dialog = el('dialog', { class: 'ask', 'aria-label': title },
@@ -50,7 +52,7 @@ export function showDialog({
     let pressed = false;
     dialog.addEventListener('pointerdown', event => { pressed = event.target === dialog; });
     dialog.addEventListener('pointerup', event => {
-      if (pressed && event.target === dialog) finish(dismissValue);
+      if (pressed && event.target === dialog && ready()) finish(dismissValue);
       pressed = false;
     });
   }

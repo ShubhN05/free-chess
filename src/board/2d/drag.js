@@ -9,6 +9,13 @@ export function createDragTracker({
 
   return {
     down(point) {
+      if (press?.dragging && point.id !== press.id) {
+        // A second finger during a drag puts the piece back.
+        const { from } = press;
+        press = null;
+        onDrop(from, null);
+        return;
+      }
       if (press || point.square === null) return;
       press = { id: point.id, from: point.square, x: point.x, y: point.y, moved: false, dragging: false };
     },
