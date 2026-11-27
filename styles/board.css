@@ -29,6 +29,7 @@
 }
 .board .sq.dark { background: var(--square-dark); }
 .board .sq.last { box-shadow: inset 0 0 0 100px rgba(255, 214, 64, .36); }
+.board .sq.marked { box-shadow: inset 0 0 0 100px rgba(46, 160, 84, .5); }
 .board .sq.selected { box-shadow: inset 0 0 0 100px rgba(40, 140, 120, .55); }
 .board .sq.in-check { background-image: radial-gradient(circle, rgba(230, 30, 30, .95) 25%, rgba(230, 30, 30, 0) 72%); }
 .board .sq.target::after,
@@ -60,6 +61,29 @@
   filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .5));
 }
 .board .ghost > .piece { width: 100%; height: 100%; }
+
+.board .sq > .star {
+  position: absolute;
+  inset: 20%;
+  width: 60%;
+  height: 60%;
+  fill: #ffc928;
+  stroke: #6d4a00;
+  stroke-width: 2;
+  pointer-events: none;
+}
+/* A star on a piece sits in the corner, so both stay visible. */
+.board .sq > .piece + .star { inset: 2% 2% auto auto; width: 42%; height: 42%; }
+.board > .arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .82;
+}
+.board > .arrows line { stroke: #1d8f4e; stroke-width: .18; stroke-linecap: round; }
+.board > .arrows polygon { fill: #1d8f4e; }
 
 .board .coord {
   position: absolute;
