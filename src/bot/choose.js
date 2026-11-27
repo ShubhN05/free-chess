@@ -3,6 +3,7 @@ import {
   parseFen, applyMove, positionKey, squareName,
 } from '../engine/index.js';
 import { search } from './search.js';
+import { evaluate } from './evaluate.js';
 import { LEVELS, CLAIM_LIMIT } from './levels.js';
 
 const named = ({ from, to }) => ({ from: squareName(from), to: squareName(to) });
@@ -25,7 +26,11 @@ export function chooseMove(game, level, { random = Math.random, now, overrides =
   const settings = { ...LEVELS[level], ...overrides };
   const found = search(game.position, { ...settings, seen: seenKeys(game), random, now });
 
-  if (level !== 'hint' && found.score <= CLAIM_LIMIT) {
+  // Near a draw limit the search sees every quiet line as level, so a computer
+  // that is clearly ahead on the board only claims if it also sees trouble.
+  const notAhead = found.score <= CLAIM_LIMIT
+    && (found.score < 0 || evaluate(game.position) <= CLAIM_LIMIT);
+  if (level !== 'hint' && notAhead) {
     const claim = game.claimOptions();
     if (claim.now) return { type: 'claim', move: null };
     if (claim.moves.length) return { type: 'claim', move: named(claim.moves[0]) };
