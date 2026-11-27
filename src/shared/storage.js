@@ -4,6 +4,20 @@ import { Game } from '../engine/index.js';
 export const GAME_KEY = 'freechess.game';
 const SETTINGS_KEY = 'freechess.settings';
 
+const CHOICE_KEY = 'freechess.choice';
+const LEVELS = ['easy', 'medium', 'hard'];
+
+// Saved data may have been edited, so only known values are accepted.
+const oneOf = (value, allowed) => (allowed.includes(value) ? value : allowed[0]);
+
+function cleanMode(mode) {
+  const known = mode?.type === 'computer'
+    && LEVELS.includes(mode.level) && ['w', 'b'].includes(mode.human);
+  return known
+    ? { type: 'computer', level: mode.level, human: mode.human }
+    : { type: 'friend' };
+}
+
 // Tells one game from another when the site is open twice.
 export const newGameId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -20,14 +34,16 @@ export function createStore(backend) {
   return {
     clearGame,
 
-    saveGame({ id = '', game, autoFlip = false, flipped = false }) {
+    saveGame({ id = '', game, autoFlip = false, flipped = false, mode }) {
       if (game.status().over || game.history().length === 0) {
         // Another tab may have saved a different game: leave that one alone.
         if (savedId() === id) clearGame();
         return false;
       }
       try {
-        backend.setItem(GAME_KEY, JSON.stringify({ id, game: game.toJSON(), autoFlip, flipped }));
+        backend.setItem(GAME_KEY, JSON.stringify(
+          { id, game: game.toJSON(), autoFlip, flipped, mode: cleanMode(mode) },
+        ));
         return true;
       } catch {
         return false;
@@ -43,11 +59,34 @@ export function createStore(backend) {
         const game = Game.fromJSON(data.game);
         if (game.status().over) throw new Error('a finished game is not resumed');
         const id = typeof data.id === 'string' ? data.id : '';
-        return { id, game, autoFlip: data.autoFlip === true, flipped: data.flipped === true };
+        return {
+          id,
+          game,
+          autoFlip: data.autoFlip === true,
+          flipped: data.flipped === true,
+          mode: cleanMode(data.mode),
+        };
       } catch {
         clearGame();
         return null;
       }
+    },
+
+    // The opponent, level and colour picked last time.
+    loadChoice() {
+      let saved = null;
+      try { saved = JSON.parse(backend.getItem(CHOICE_KEY)); } catch { /* use the standard */ }
+      return {
+        opponent: oneOf(saved?.opponent, ['friend', 'computer']),
+        level: oneOf(saved?.level, LEVELS),
+        colour: oneOf(saved?.colour, ['w', 'b', 'random']),
+      };
+    },
+
+    saveChoice({ opponent, level, colour }) {
+      try {
+        backend.setItem(CHOICE_KEY, JSON.stringify({ opponent, level, colour }));
+      } catch { /* the choice is simply not remembered */ }
     },
 
     loadSettings() {
