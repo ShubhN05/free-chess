@@ -6,7 +6,7 @@ export default {
   watch: [
     {
       fen: ZUG,
-      say: 'Zugzwang means every move makes your position worse, but you must move. Here whoever moves first suffers.',
+      say: 'Zugzwang means every move makes your position worse, but you must move. Here White can put Black in zugzwang.',
     },
     {
       fen: ZUG, line: ['c6c5'],

@@ -14,7 +14,7 @@ export default {
     },
     {
       fen: '8/1K6/8/8/4Q3/8/3p1k2/8 w - -', line: ['e4d3', 'f2e1', 'd3e3', 'e1d1'],
-      say: 'Now Black’s king stands in front of the pawn, so the pawn cannot move.',
+      say: 'After these moves Black’s king stands in front of the pawn, so the pawn cannot move.',
       marks: ['d1', 'd2'],
     },
     {
@@ -30,7 +30,7 @@ export default {
     {
       goal: 'move', fen: START, accept: ['g1g4', 'g1g2', 'g1h2'],
       say: 'White to move and win. Make the first move that holds the pawn back.',
-      wrong: 'The pawn gets through. Look for checks, or pin the pawn.',
+      wrong: 'That fails: the pawn queens, or the king takes your queen. Check from a safe square.',
       hint: 'A check on g4 is a good start.',
     },
     {

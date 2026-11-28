@@ -10,7 +10,7 @@ export default {
     },
     {
       fen: START, line: ['h2h6'],
-      say: 'Step one: your rook takes the third rank in front of you, so the white king cannot advance.',
+      say: 'Step one: your rook takes the sixth rank, your third, so the white king cannot advance.',
       marks: ['a6', 'b6', 'c6', 'd6', 'e6', 'f6', 'g6', 'h6'],
     },
     {
@@ -35,7 +35,7 @@ export default {
     {
       goal: 'move', fen: PUSHED, accept: ['a6a1', 'a6a2', 'a6a3', 'a6a4'],
       say: 'The pawn has advanced. Move your rook far back, ready to give checks.',
-      wrong: 'Go down the file, so that you can check the king from behind.',
+      wrong: 'Go further down the file, to the fourth rank or below, so you can check from behind.',
     },
   ],
   checks: [

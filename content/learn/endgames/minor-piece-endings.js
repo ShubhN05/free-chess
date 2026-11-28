@@ -5,7 +5,7 @@ export default {
   id: 'minor-piece-endings',
   watch: [
     {
-      fen: '8/4k3/8/3PP3/4K3/8/2B5/6b1 w - -',
+      fen: '8/4k3/8/3PP3/4K3/8/2B5/5b2 w - -',
       say: 'Bishops on the same colour can fight each other, so an extra pawn is often enough to win.',
     },
     {
@@ -28,7 +28,7 @@ export default {
     },
     {
       fen: '8/4k3/2b5/8/3N4/8/8/4K3 w - -',
-      say: 'A bishop likes open boards with pawns on both sides. A knight likes closed ones.',
+      say: 'A bishop usually likes open boards with pawns on both sides. A knight usually likes closed ones.',
     },
   ],
   tries: [
@@ -40,7 +40,7 @@ export default {
     {
       goal: 'move', fen: KNIGHT, accept: ['e2g1', 'e1d1', 'e1d2', 'e1f2'],
       say: 'White to move and draw. Make sure the black pawn cannot become a free queen.',
-      wrong: 'The pawn queens. Attack its queening square or the pawn.',
+      wrong: 'That lets the pawn queen. Make sure something still controls g1.',
     },
   ],
   checks: [

@@ -33,7 +33,7 @@ export default {
     {
       goal: 'move', fen: CHASE, accept: ['c3d4'],
       say: 'You are Black. Only one king move catches the pawn. Find it.',
-      wrong: 'The pawn gets away. Step towards the squares it must cross.',
+      wrong: 'Too slow: White’s king comes to help its pawn. Head for the pawn itself.',
     },
   ],
   checks: [
