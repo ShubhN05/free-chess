@@ -12,7 +12,7 @@ computer can open one link and play, and learn.
 
 ## What you can do today
 
-- **Play the computer** at Easy, Medium or Hard, as White, Black or Random
+- **Play the computer** at Easy, Medium, Hard or Master, as White, Black or Random
 - **Play a friend** on the same phone or computer
 - Tap or drag the pieces and see where each one can move
 - Watch pieces glide, knights jump and captured pieces break apart (you can
@@ -36,8 +36,9 @@ computer can open one link and play, and learn.
 - The standard rules of chess ([FIDE Laws of Chess](https://handbook.fide.com/chapter/E012023)),
   including castling, en passant, promotion and every kind of draw. Some very
   rare positions where nobody can win end a little later than in tournament play.
-- Easy is for new players, Medium for casual players, and Hard looks much
-  further ahead and can finish simple endings. It is not a chess master.
+- Easy is for new players, Medium for casual players, Hard is a real
+  challenge, and Master is our strongest: it looks much further ahead and knows
+  common openings. It is not a world-class chess engine.
 - It works in a recent phone or computer browser.
 - Your games stay on your device. There are no accounts and no payments.
 
