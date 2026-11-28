@@ -3,7 +3,7 @@
 // time on moves that cannot matter.
 import { isDeadPosition, legalMoves, parseFen, squareName } from '../../engine/index.js';
 import {
-  fromEngine, toUci, fromOf, toOf, flagOf, promotionOf, EN_PASSANT, PAWN, KING, QUEEN,
+  fromEngine, toUci, fromOf, toOf, flagOf, promotionOf, EN_PASSANT, PAWN, KING, QUEEN, MOVES,
 } from './position.js';
 import { evaluate } from './evaluate.js';
 import { see } from './see.js';
@@ -30,8 +30,8 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
   const depths = new Int8Array(size);
   const bounds = new Uint8Array(size);
 
-  const list = new Int32Array(MAX_PLY * 256);
-  const rank = new Int32Array(MAX_PLY * 256);
+  const list = new Int32Array(MAX_PLY * MOVES);
+  const rank = new Int32Array(MAX_PLY * MOVES);
   const killers = new Int32Array(MAX_PLY * 2);
   const history = new Int32Array(2 * 4096);
   const evals = new Int32Array(MAX_PLY + 2);
@@ -42,13 +42,19 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
   let deadline = 0;
   let now = null;
   let mayStop = false;
+  let late = false; // the time is up
   let rootDepth = 1;
   let before = null; // positions the game has been in
 
   function checkTime() {
     nodes += 1;
-    if (mayStop && (nodes & 1023) === 0 && now() >= deadline) throw TIME_UP;
+    if ((nodes & 255) === 0 && now() >= deadline) late = true;
+    if (late && mayStop) throw TIME_UP;
   }
+
+  // A move-count draw is worth almost nothing, but not exactly zero: the side with
+  // more on the board keeps it, in case the other side plays on instead of claiming.
+  const lean = () => Math.max(-9, Math.min(9, Math.trunc(evaluate(board) / 100))) || 0;
 
   // Mate scores are remembered as a distance from the position itself.
   const toStore = (score, ply) => (score > WON ? score + ply : score < -WON ? score - ply : score);
@@ -80,7 +86,7 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
   const barren = () => board.phase <= 1 && !board.board.some(p => (p & 7) === PAWN);
 
   function hasMove(ply) {
-    const start = ply * 256;
+    const start = ply * MOVES;
     const end = board.generate(list, start);
     for (let i = start; i < end; i++) {
       if (board.make(list[i])) {
@@ -133,7 +139,8 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
   function calm(alpha, beta, ply) {
     checkTime();
     if (barren()) return 0;
-    if (ply >= MAX_PLY - 2) return evaluate(board);
+    // The first depth must finish, so when time is up it stops looking further.
+    if (ply >= MAX_PLY - 2 || (late && !mayStop)) return evaluate(board);
     const slot = board.lo & (size - 1);
     let first = 0;
     if (locks[slot] === board.hi) {
@@ -153,7 +160,7 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
       best = stand;
       if (stand > alpha) alpha = stand;
     }
-    const start = ply * 256;
+    const start = ply * MOVES;
     const end = board.generate(list, start, !check);
     mark(start, end, first, ply);
     let tried = 0;
@@ -195,12 +202,14 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
     if (ply >= MAX_PLY - 2) return evaluate(board);
     if (board.halfmove >= 4 && repeated()) return 0;
     if (barren()) return 0;
+    let claim = -INFINITE;
     if (board.halfmove >= 100) {
       if (check && !hasMove(ply)) return ply - MATE;
-      if (board.halfmove >= 150) return 0;
+      claim = lean();
+      if (board.halfmove >= 150) return claim;
       // The side to move may claim the draw, or play on and take something.
-      if (beta <= 0) return 0;
-      if (alpha < 0) alpha = 0;
+      if (claim >= beta) return claim;
+      if (alpha < claim) alpha = claim;
     }
     if (depth <= 0) return calm(alpha, beta, ply);
     // No line can be better than a mate already found nearer the start.
@@ -242,10 +251,10 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
     if (depth >= 4 && !first) depth -= 1;
 
     const side = board.side;
-    const start = ply * 256;
+    const start = ply * MOVES;
     const end = board.generate(list, start);
     mark(start, end, first, ply);
-    let best = -INFINITE;
+    let best = claim;
     let choice = 0;
     let tried = 0;
     let quietCount = 0;
@@ -377,6 +386,7 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
         return [earlier.lo, earlier.hi];
       }));
       nodes = 0;
+      late = false;
       killers.fill(0);
       for (let i = 0; i < history.length; i++) history[i] >>= 2;
 

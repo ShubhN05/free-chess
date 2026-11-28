@@ -53,6 +53,9 @@ RIGHTS[0] = 13; RIGHTS[4] = 12; RIGHTS[7] = 14;
 RIGHTS[56] = 7; RIGHTS[60] = 3; RIGHTS[63] = 11;
 
 const HISTORY = 1536; // far more than any game plus the deepest search
+// Room for one position's moves. A game never needs 100; a board filled by hand
+// with queens needs several hundred.
+export const MOVES = 1024;
 
 export class Position {
   constructor() {
@@ -344,7 +347,7 @@ export class Position {
 
   // The legal moves, as a list. For tests and for the start of a search.
   legal(noisy = false) {
-    const list = new Int32Array(256);
+    const list = new Int32Array(MOVES);
     const end = this.generate(list, 0, noisy);
     const moves = [];
     for (let i = 0; i < end; i++) {
@@ -376,7 +379,7 @@ export function fromEngine({ board, turn, castling, ep, halfmove }) {
   return position;
 }
 
-const stacks = Array.from({ length: 12 }, () => new Int32Array(256));
+const stacks = Array.from({ length: 12 }, () => new Int32Array(MOVES));
 
 // How many move sequences of this length there are.
 export function perft(position, depth) {

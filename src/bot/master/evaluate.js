@@ -24,9 +24,9 @@ const steps = (a, b) => Math.max(fileGap(a, b), rankGap(a, b));
 // Working space, reused so that judging a position makes no new objects.
 const pawnsOn = [new Int8Array(10), new Int8Array(10)]; // pawns per file, from 1
 const rearmost = [new Int8Array(10), new Int8Array(10)]; // the least advanced rank
-const pawnSquares = [new Int8Array(16), new Int8Array(16)];
+const pawnSquares = [new Int8Array(64), new Int8Array(64)]; // any position set up by hand
 const pawnCount = [0, 0];
-const pieceSquares = [new Int8Array(32), new Int8Array(32)];
+const pieceSquares = [new Int8Array(64), new Int8Array(64)];
 const pieceCount = [0, 0];
 const guard = [new Uint8Array(64), new Uint8Array(64)]; // squares each side's pawns attack
 const ring = [new Uint8Array(64), new Uint8Array(64)]; // squares round each king
@@ -271,6 +271,19 @@ const isDark = s => ((s & 7) + (s >> 3)) % 2 === 0;
 const fromCentre = s => Math.abs((s & 7) - 3.5) + Math.abs((s >> 3) - 3.5);
 const MINOR = [0, 0, 320, 330, 500, 950];
 
+// A single bishop and pawns on one edge file draw when the bishop cannot guard
+// the corner where they would promote and the lone king gets there.
+function wrongBishop(position, strong, power) {
+  if (!pawnCount[strong] || power !== MINOR[BISHOP] || count[strong][BISHOP] !== 1) return false;
+  const file = pawnSquares[strong][0] & 7;
+  if (file !== 0 && file !== 7) return false;
+  for (let i = 1; i < pawnCount[strong]; i++) if ((pawnSquares[strong][i] & 7) !== file) return false;
+  const corner = (strong ? 0 : 56) + file;
+  const prey = position.king[strong ^ 1];
+  const bishop = position.board.indexOf((strong << 3) | BISHOP);
+  return prey >= 0 && isDark(bishop) !== isDark(corner) && steps(prey, corner) <= 1;
+}
+
 // Endgame knowledge: when a lead cannot win, and how to mate a lone king.
 function finish(position, score) {
   const strong = score > 0 ? 0 : 1;
@@ -279,6 +292,7 @@ function finish(position, score) {
     + MINOR[4] * count[side][ROOK] + MINOR[5] * count[side][QUEEN];
   const mine = power(strong);
   const theirs = power(weak);
+  if (!theirs && !pawnCount[weak] && wrongBishop(position, strong, mine)) return score / 16;
   if (!pawnCount[strong]) {
     // Without pawns a small lead is seldom enough, and two knights never force it.
     if (mine - theirs < 400) return score / 8;
