@@ -6,7 +6,7 @@ import { el } from '../../shared/dom.js';
 import { worldPath } from '../../../themes/index.js';
 import { applyThemeColours, pieceNode, colourOf } from '../2d/pieces.js';
 import {
-  cameraFor, sceneLayout, squarePlace, squareFromPoint, spriteBox, spriteAt, pickSquare,
+  cameraFor, sceneLayout, squarePlace, spriteBox, squareTouched,
 } from './camera.js';
 
 export function createSceneView({ container, frame, grid, state, resized }) {
@@ -127,10 +127,14 @@ export function createSceneView({ container, frame, grid, state, resized }) {
       const { orientation, highlights, lifted } = state();
       const figures = [...standing].filter(([square]) => square !== lifted)
         .map(([square, here]) => ({ square, ...here.box }));
-      const square = pickSquare({
-        ground: squareFromPoint({ x, y }, orientation, layout, camera, world.margin),
-        hit: spriteAt(figures, x, y),
+      const square = squareTouched({ x, y }, {
+        orientation,
+        layout,
+        camera,
+        margin: world.margin,
+        figures,
         targets: highlights.targets.map(target => target.square),
+        dragging: lifted !== null,
       });
       return { id: event.pointerId, x, y, square };
     },

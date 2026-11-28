@@ -93,10 +93,14 @@ test('a tap on a figure finds the front one', () => {
   assert.equal(spriteAt(sprites, 300, 190), null);
 });
 
-test('a square you can move to wins over a figure standing in front of it', () => {
-  assert.equal(pickSquare({ ground: 36, hit: 12, targets: [36] }), 36);
-  assert.equal(pickSquare({ ground: 36, hit: 12, targets: [] }), 12);
-  assert.equal(pickSquare({ ground: 36, hit: null, targets: [] }), 36);
+test('what a touch means, between the floor and a figure in front of it', () => {
+  const touch = more => pickSquare({ ground: 36, hit: 12, targets: [], ...more });
+  assert.equal(touch({}), 12, 'the figure');
+  assert.equal(touch({ targets: [36] }), 12, 'a move behind it, but the figure was touched');
+  assert.equal(touch({ targets: [36], onMarker: true }), 36, 'the dot of the move');
+  assert.equal(touch({ targets: [36], dragging: true }), 36, 'a dragged piece goes to a square');
+  assert.equal(touch({ targets: [12, 36], onMarker: true }), 12, 'a figure that can be taken');
+  assert.equal(touch({ targets: [36], hit: null }), 36);
   assert.equal(pickSquare({ ground: null, hit: 60, targets: [] }), 60);
   assert.equal(pickSquare({ ground: null, hit: null, targets: [] }), null);
 });
