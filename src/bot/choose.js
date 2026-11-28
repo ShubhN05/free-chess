@@ -4,6 +4,7 @@ import {
 } from '../engine/index.js';
 import { search } from './search.js';
 import { evaluate } from './evaluate.js';
+import { sensible } from './blunder.js';
 import { LEVELS, CLAIM_LIMIT } from './levels.js';
 
 const named = ({ from, to }) => ({ from: squareName(from), to: squareName(to) });
@@ -41,6 +42,7 @@ export function chooseMove(game, level, { random = Math.random, now, overrides =
     const moves = game.legalMoves();
     move = moves[Math.floor(random() * moves.length)];
   }
+  if (settings.noBlunders) move = sensible(game.position, move, random);
   const answer = named(move);
   if (move.promotion) answer.promotion = move.promotion;
   return { type: 'move', move: answer };
