@@ -39,7 +39,7 @@ export default {
       fen: 'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -',
       accept: ['c1f4', 'c1g5'],
       say: 'Bring your dark bishop outside the pawns.',
-      wrong: 'Develop the bishop from c1 before playing a pawn to e3.',
+      wrong: 'Bring the bishop out beyond your own pawns, to f4 or g5.',
     },
   ],
   checks: [

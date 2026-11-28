@@ -2,7 +2,7 @@ export default {
   id: 'king-safety',
   watch: [
     {
-      fen: '6k1/5ppp/8/8/8/8/5PPP/6K1 w - -',
+      fen: 'r2q1rk1/ppp2ppp/2n2n2/3p4/3P4/2N2N2/PPP2PPP/R2Q1RK1 w - -',
       say: 'A king behind three unmoved pawns is usually safe in the middle game.',
       marks: ['f2', 'g2', 'h2'],
     },
@@ -23,7 +23,7 @@ export default {
     },
     {
       fen: '6k1/5ppp/8/8/8/8/5PPP/6K1 w - -',
-      say: 'In the endgame, with few pieces left, the king should come out again.',
+      say: 'In the endgame, with few pieces left, the king can usually come out again.',
     },
   ],
   tries: [

@@ -22,7 +22,7 @@ export default {
       arrows: [['d7', 'b7'], ['d7', 'f7']],
     },
     {
-      fen: '6k1/ppp1pppp/8/8/8/8/PPP1PPPP/R5K1 w - -',
+      fen: '6k1/ppp1ppp1/7p/8/8/8/PPPRPPPP/3R2K1 w - -',
       say: 'Two rooks on one open file, one behind the other, are even stronger.',
     },
   ],

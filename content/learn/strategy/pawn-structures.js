@@ -18,7 +18,7 @@ export default {
     },
     {
       fen: '4k3/pp3ppp/8/3P4/2P5/8/P4PPP/4K3 w - -',
-      say: 'Connected pawns protect each other and are usually strong.',
+      say: 'Connected pawns can protect each other and are usually strong.',
       marks: ['c4', 'd5'],
     },
     {

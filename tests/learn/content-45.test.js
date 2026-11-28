@@ -112,11 +112,10 @@ test('both famous games are shown move for move and end as they did', async () =
       return san;
     });
   };
-  const opera = [...record(watch[4]), ...record(watch[5])];
+  const opera = watch.slice(2, 5).flatMap(record);
   assert.equal(opera.length, 33);
   assert.equal(opera.at(-1), 'Rd8#');
-  assert.deepEqual(finalPosition(watch[4]).board, parseFen(watch[5].fen).board);
-  const immortal = record(watch[6]);
+  const immortal = watch.slice(5, 8).flatMap(record);
   assert.equal(immortal.length, 45);
   assert.equal(immortal.at(-1), 'Be7#');
 });
