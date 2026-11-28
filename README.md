@@ -22,14 +22,14 @@ computer can open one link and play, and learn.
 - Ask for a **Hint**, take a move back with **Undo**, or turn the board
 - See your moves in standard chess notation
 - Leave and come back: your unfinished game is kept on your own device
-- **Learn**: 52 lessons on the board, the pieces, the rules, checkmates, 39
-  openings, tactics, player ratings and titles. Watch the idea, try it, answer
-  questions
+- **Learn**: 61 lessons on the board, the pieces, the rules, checkmates, 39
+  openings, tactics, endgames, player ratings and titles. Watch the idea, try
+  it, answer questions
 - Questions you miss come back for review, and finished topics get a tick
 
 ## Coming soon
 
-- More lessons: endgames and strategy
+- More lessons: strategy and tournament play
 - More themed boards
 
 ## What to expect
