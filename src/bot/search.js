@@ -74,7 +74,8 @@ export function search(position, {
     const check = kingAttacked(node);
     const { moves, stuck } = sharpMoves(node, check);
     if (stuck) return check ? -MATE + ply : 0;
-    if (extra >= EXTRA_DEPTH) return evaluate(node);
+    // The first depth must finish, so when time is up it stops looking further.
+    if (extra >= EXTRA_DEPTH || (!mayStop && now() >= deadline)) return evaluate(node);
     let best = alpha;
     let stand = -Infinity;
     if (!check) {
