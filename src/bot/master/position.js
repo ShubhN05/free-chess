@@ -77,7 +77,7 @@ export class Position {
     const index = piece * 64 + square;
     this.lo ^= Z_PIECE[index * 2];
     this.hi ^= Z_PIECE[index * 2 + 1];
-    if ((piece & 7) === PAWN || (piece & 7) === KING) this.pawnLo ^= Z_PIECE[index * 2];
+    if ((piece & 7) === PAWN) this.pawnLo ^= Z_PIECE[index * 2];
   }
 
   place(piece, square) {
