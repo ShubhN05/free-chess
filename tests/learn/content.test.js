@@ -28,11 +28,11 @@ test('every practice task in every lesson can be finished', async () => {
   }
 });
 
-const READING = ['white-first', 'history', 'manners-clocks', 'ratings', 'titles'];
-const FIRST_PART = [...Array.from({ length: 22 }, (_, i) => i + 1), 72, 73];
+const READING = ['white-first', 'history', 'manners-clocks', 'ratings', 'titles', 'repertoire'];
+const WRITTEN = [...Array.from({ length: 37 }, (_, i) => i + 1), 72, 73];
 
 test('the lessons of this part are written', () => {
-  for (const topic of topics().filter(t => FIRST_PART.includes(t.number))) {
+  for (const topic of topics().filter(t => WRITTEN.includes(t.number))) {
     assert.ok(topic.file, `${topic.number} ${topic.title}`);
   }
 });
@@ -40,12 +40,14 @@ test('the lessons of this part are written', () => {
 test('every lesson has enough to watch, try and answer', async () => {
   for (const topic of topics().filter(t => t.file)) {
     const { watch, tries, checks } = await loadLesson(topic.id);
-    assert.ok(watch.length >= 3 && watch.length <= 8, `${topic.id}: ${watch.length} watch steps`);
+    // Openings lessons walk through many openings, so they may be longer.
+    const [steps, letters] = topic.section === 'openings' ? [16, 240] : [8, 170];
+    assert.ok(watch.length >= 3 && watch.length <= steps, `${topic.id}: ${watch.length} watch steps`);
     if (READING.includes(topic.id)) assert.equal(tries.length, 0, topic.id);
     else assert.ok(tries.length >= 1 && tries.length <= 3, `${topic.id}: ${tries.length} tries`);
     assert.ok(checks.length >= 2, `${topic.id}: ${checks.length} questions`);
     for (const { say } of [...watch, ...tries])
-      assert.ok(say.length <= 170, `${topic.id}: too long: ${say}`);
+      assert.ok(say.length <= letters, `${topic.id}: ${say.length} letters: ${say}`);
   }
 });
 
