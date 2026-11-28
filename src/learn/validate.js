@@ -45,6 +45,8 @@ function watchStep(step) {
   if (!position) return 'position';
   if (!isText(step.say)) return 'say';
   if (!optional(step.move, uci => findMove(position, uci) !== null)) return 'move';
+  const isLine = line => step.move === undefined && isFilled(line, isText) && playable(position, line);
+  if (!optional(step.line, isLine)) return 'line';
   if (!optional(step.marks, marks => isList(marks, isSquare))) return 'marks';
   const arrow = pair => Array.isArray(pair) && pair.length === 2 && pair.every(isSquare);
   return optional(step.arrows, arrows => isList(arrows, arrow)) ? null : 'arrows';
@@ -54,7 +56,9 @@ function tryTask(task) {
   const position = positionOf(task?.fen);
   if (!position) return 'position';
   if (!isText(task.say)) return 'say';
-  if (!optional(task.hint, isText) || !optional(task.wrong, isText)) return 'hint or wrong';
+  if (![task.hint, task.wrong, task.wrongLater].every(line => optional(line, isText))) {
+    return 'hint or wrong';
+  }
   if (!Object.hasOwn(GOALS, task.goal)) return 'unknown goal';
   return GOALS[task.goal](task, position);
 }

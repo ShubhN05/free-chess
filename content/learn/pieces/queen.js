@@ -31,7 +31,7 @@ export default {
     },
     {
       goal: 'stars', fen: '8/8/8/8/8/8/8/Q7 w - -', piece: 'a1', stars: ['h8', 'h1'],
-      say: 'Collect both stars in as few moves as you can.',
+      say: 'Collect both stars. Two moves are enough.',
     },
     {
       goal: 'move', fen: '4k3/8/8/8/1n5Q/8/8/4K3 w - -', accept: ['h4b4'],
