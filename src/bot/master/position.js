@@ -119,6 +119,7 @@ export class Position {
 
   // Whether `square` is attacked by the colour `by`.
   attacked(square, by) {
+    if (square < 0) return false; // no king: a position set up by hand
     const { board } = this;
     const mine = by << 3;
     // A pawn attacks this square if a pawn of the other colour here would reach it.

@@ -106,3 +106,13 @@ test('Master plays Hard without ever making an illegal move', () => {
 test('the README names the four levels', () => {
   assert.match(readFileSync('README.md', 'utf8'), /Easy, Medium, Hard or Master/);
 });
+
+// A saved game edited by hand can lack a king; the rules engine accepts it.
+test('Master still answers on a board with a king missing', () => {
+  for (const fen of ['8/8/8/8/8/8/4P3/4K3 w - - 0 1', '4k3/4p3/8/8/8/8/8/8 b - - 0 1',
+    '8/4p3/8/8/8/8/4P3/4K3 w - - 0 1', '4k3/3rp3/8/8/8/8/3RP3/8 b - - 0 1']) {
+    const game = new Game(fen);
+    const answer = chooseMove(game, 'master', quick());
+    assert.ok(game.play(answer.move), fen);
+  }
+});
