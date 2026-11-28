@@ -15,6 +15,10 @@ computer can open one link and play, and learn.
 - **Play the computer** at Easy, Medium or Hard, as White, Black or Random
 - **Play a friend** on the same phone or computer
 - Tap or drag the pieces and see where each one can move
+- Watch pieces glide, knights jump and captured pieces break apart (you can
+  switch this off)
+- **Themes**: the classic wooden board, or **Wizard's Castle**, a candle-lit
+  hall with a rune board and stone figures
 - Ask for a **Hint**, take a move back with **Undo**, or turn the board
 - See your moves in standard chess notation
 - Leave and come back: your unfinished game is kept on your own device
@@ -25,7 +29,7 @@ computer can open one link and play, and learn.
 ## Coming soon
 
 - More lessons: tactics, endgames and strategy
-- More boards and pieces, and a 3D board
+- More themed boards
 
 ## What to expect
 

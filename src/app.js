@@ -6,6 +6,7 @@ import { homeScreen } from './screens/home/home.js';
 import { setupScreen } from './screens/play/setup.js';
 import { gameScreen } from './screens/play/game-screen.js';
 import { learnScreen } from './screens/learn/learn-screen.js';
+import { themesScreen } from './screens/themes/themes-screen.js';
 
 // Reading localStorage itself throws in some privacy modes.
 let backend = null;
@@ -19,4 +20,5 @@ createRouter(document.getElementById('app'), {
   play: setupScreen,
   game: gameScreen,
   learn: learnScreen,
+  themes: themesScreen,
 }, context);

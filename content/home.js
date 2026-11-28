@@ -20,6 +20,6 @@ export default {
     { name: 'Learn the moves', text: 'Lessons from the first square, step by step.', glyph: '♞', route: 'learn' },
     { name: 'Rules', text: 'Check, checkmate, castling and more.', glyph: '♜', route: 'learn/rules' },
     { name: 'Rankings', text: 'Piece values, ratings and titles.', glyph: '♛', route: 'learn/rankings' },
-    { name: 'Themes', text: 'Pick your board and pieces.', glyph: '♝' },
+    { name: 'Themes', text: 'Pick how your board looks.', glyph: '♝', route: 'themes' },
   ],
 };

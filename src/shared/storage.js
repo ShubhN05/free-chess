@@ -7,6 +7,7 @@ const SETTINGS_KEY = 'freechess.settings';
 const CHOICE_KEY = 'freechess.choice';
 const LEARN_KEY = 'freechess.learn';
 const MOTION_KEY = 'freechess.motion';
+const WORLD_KEY = 'freechess.world';
 const LEVELS = ['easy', 'medium', 'hard'];
 
 // Saved data may have been edited, so only known values are accepted.
@@ -86,6 +87,23 @@ export function createStore(backend) {
     saveMotion(on) {
       try {
         backend.setItem(MOTION_KEY, on ? 'on' : 'off');
+      } catch { /* the choice is simply not remembered */ }
+    },
+
+    // The chosen board: 'classic' or the name of a world. The list of worlds
+    // is checked by the code that loads one.
+    loadWorld() {
+      try {
+        const saved = backend.getItem(WORLD_KEY);
+        return typeof saved === 'string' ? saved : 'classic';
+      } catch {
+        return 'classic';
+      }
+    },
+
+    saveWorld(id) {
+      try {
+        backend.setItem(WORLD_KEY, id);
       } catch { /* the choice is simply not remembered */ }
     },
 

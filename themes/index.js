@@ -7,11 +7,13 @@ export const THEMES = {
   boards: ['walnut'],
   styles: ['classic'],
   colours: ['ivory-ebony'],
+  worlds: ['wizard-castle'],
 };
 
 export const DEFAULTS = { boards: 'walnut', styles: 'classic', colours: 'ivory-ebony' };
 
-const DEFAULT_THEMES = { boards: walnut, styles: classic, colours: ivoryEbony };
+// With no world chosen, or a broken one, the classic board is used.
+const DEFAULT_THEMES = { boards: walnut, styles: classic, colours: ivoryEbony, worlds: null };
 
 const TAGS = new Set(['g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polygon', 'polyline']);
 const ATTRIBUTES = new Set(['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2',
@@ -51,7 +53,17 @@ function safeDrawing(svg) {
   return openGroups === 0;
 }
 
+// A picture in the world's own folder: a plain name, nothing that points elsewhere.
+const isPicture = value => typeof value === 'string' && /^[a-z0-9-]+\.webp$/.test(value);
+const isSize = value => Number.isInteger(value) && value > 0 && value < 4000;
+const within = (value, low, high) => typeof value === 'number' && value >= low && value <= high;
+const isFigure = figure => isPicture(figure?.file) && isSize(figure.width)
+  && isSize(figure.height) && within(figure.tall, 0.5, 2.5);
+
 const CHECKS = {
+  worlds: t => [t.room, t.board, t.preview].every(isPicture) && within(t.margin, 0, 0.2)
+    && [t.sparks?.w, t.sparks?.b].every(isColour)
+    && ['w', 'b'].every(side => [...'KQRBNP'].every(kind => isFigure(t.pieces?.[side]?.[kind]))),
   boards: t => [t.light, t.dark, t.frame].every(isColour),
   styles: t => [...'KQRBNP'].every(piece => safeDrawing(t.pieces?.[piece])),
   colours: t => [t.white, t.black].every(side => isColour(side?.fill) && isColour(side?.line)),
@@ -73,3 +85,9 @@ export async function loadTheme(kind, id, importer = path => import(path)) {
     return fallback;
   }
 }
+
+// Where a world's picture is, as seen from the page.
+export const worldPath = (world, file) => `themes/worlds/${world.id}/${file}`;
+
+export const worldFiles = world => [world.room, world.board, world.preview,
+  ...['w', 'b'].flatMap(side => Object.values(world.pieces[side]).map(piece => piece.file))];

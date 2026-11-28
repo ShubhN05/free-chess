@@ -1,8 +1,10 @@
 // The game page. It draws what the controller says and shows its questions.
 import { Game, squareName, toSan } from '../../engine/index.js';
 import { createBoard } from '../../board/2d/board.js';
-import { pieceElement, applyThemeColours } from '../../board/2d/pieces.js';
+import { createSceneBoard } from '../../board/scene/scene-board.js';
+import { pieceNode, applyThemeColours } from '../../board/2d/pieces.js';
 import { loadTheme, DEFAULTS } from '../../../themes/index.js';
+import { loadWorld } from '../../shared/worlds.js';
 import { el } from '../../shared/dom.js';
 import { showDialog } from '../../shared/dialog.js';
 import { GAME_KEY, newGameId } from '../../shared/storage.js';
@@ -192,7 +194,7 @@ export function gameScreen(root, context) {
   function drawTaken(element, color, pieces) {
     element.replaceChildren(
       el('span', {}, fill(words.takenBy, { colour: text.colour[color] })),
-      ...pieces.map(piece => pieceElement(piece, theme.style)));
+      ...pieces.map(piece => pieceNode(piece, theme)));
   }
 
   function drawMoves() {
@@ -287,9 +289,24 @@ export function gameScreen(root, context) {
     const [boardTheme, style, colours] = await Promise.all(
       ['boards', 'styles', 'colours'].map(kind => loadTheme(kind, DEFAULTS[kind])));
     if (gone) return;
-    theme = { board: boardTheme, style, colours };
+    theme = { board: boardTheme, style, colours, world: null };
     applyThemeColours(page, theme);
-    board = createBoard(slot, {
+    show(createBoard);
+    begin(session);
+    // The classic board is there at once; a chosen world replaces it when its
+    // pictures have arrived.
+    const world = await loadWorld(store.loadWorld());
+    if (gone || !world) return;
+    theme = { ...theme, world };
+    board.destroy();
+    show(createSceneBoard);
+    page.classList.add('in-world');
+    asked = null; // a question on screen is asked again, with the new pieces
+    update();
+  }
+
+  function show(create) {
+    board = create(slot, {
       onTap: square => controller.tap(square),
       onDragStart: square => controller.select(square),
       onDrop: (from, to) => controller.drop(from, to),
@@ -298,7 +315,6 @@ export function gameScreen(root, context) {
     });
     board.setTheme(theme);
     board.setMotion(motion);
-    begin(session);
   }
 
   open();

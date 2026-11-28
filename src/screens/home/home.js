@@ -1,4 +1,4 @@
-// The home page. Themes arrive in a later stage.
+// The home page.
 import { el } from '../../shared/dom.js';
 import text from '../../../content/home.js';
 
