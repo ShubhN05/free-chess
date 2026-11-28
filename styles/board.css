@@ -139,6 +139,10 @@
 .scene .board .sq.selected { box-shadow: inset 0 0 0 100px rgba(60, 190, 255, .42); }
 .scene .board .sq.target::after { inset: 33%; background: rgba(255, 196, 70, .95); box-shadow: 0 0 6px 2px rgba(0, 0, 0, .55); }
 .scene .board .sq.capture::after { border-color: rgba(255, 96, 40, .96); }
+/* A figure covers most of its square, so the keyboard position is also filled in. */
+.scene .board .sq:focus-visible { box-shadow: inset 0 0 0 100px rgba(70, 150, 255, .6); }
+/* The scene's height follows its width: a scrollbar must not change the width. */
+html:has(.scene) { scrollbar-gutter: stable; }
 .scene .board .coord { font-size: 2.8cqw; }
 .figures { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .figure { position: absolute; pointer-events: none; }

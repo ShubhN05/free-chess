@@ -6,6 +6,7 @@ import { cellOf, squareAt } from '../2d/layout.js';
 
 const FOOT = 0.27; // how far below a square's middle a piece stands, in squares
 const EDGE = 0.035; // the visible thickness of the stone, as a share of its size
+const DOT = 0.2; // how near the middle of a square counts as its dot, in squares
 
 // A narrow screen looks from higher up, so the far squares stay easy to tap.
 export const cameraFor = width => ({ tilt: width < 520 ? 22 : 28, distance: 2.6 });
@@ -90,7 +91,26 @@ export function spriteAt(sprites, x, y) {
   return best?.square ?? null;
 }
 
-// A square you can move to wins; otherwise the figure that was touched.
-export const pickSquare = ({ ground, hit, targets }) => (
-  ground !== null && targets.includes(ground) ? ground : hit ?? ground
-);
+// A figure stands in front of the squares behind it, so a touch can mean either
+// one. In order: a figure you can move onto; a move behind the figure, when its
+// dot is touched or a piece is being dropped; otherwise the figure touched.
+export function pickSquare({ ground, hit, targets, onMarker = false, dragging = false }) {
+  if (hit !== null && targets.includes(hit)) return hit;
+  const move = ground !== null && targets.includes(ground);
+  if (move && (onMarker || dragging)) return ground;
+  return hit ?? ground;
+}
+
+// The square meant by a touch at a screen point. `figures` are their boxes.
+export function squareTouched(point, {
+  orientation, layout, camera, margin, figures, targets, dragging = false,
+}) {
+  const ground = squareFromPoint(point, orientation, layout, camera, margin);
+  let onMarker = false;
+  if (ground !== null) {
+    const { mid, unit } = squarePlace(ground, orientation, layout, camera, margin);
+    onMarker = Math.hypot(point.x - mid.x, point.y - mid.y) <= unit * DOT;
+  }
+  const hit = spriteAt(figures, point.x, point.y);
+  return pickSquare({ ground, hit, targets, onMarker, dragging });
+}

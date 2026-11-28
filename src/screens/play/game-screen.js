@@ -306,12 +306,17 @@ export function gameScreen(root, context) {
     const world = await loadWorld(chosen);
     clearTimeout(patience);
     reveal();
+    // Never change the board under a finger.
+    while (!gone && world && board.holding()) await board.released();
     if (gone || !world) return;
     theme = { ...theme, world };
+    // Someone using the keyboard stays on the same square.
+    const squares = () => [...slot.querySelectorAll('.sq')];
+    const focused = squares().indexOf(document.activeElement);
     board.destroy();
     show(createSceneBoard);
-    asked = null; // a question on screen is asked again, with the new pieces
     update();
+    if (focused >= 0) squares()[focused].focus();
   }
 
   function show(create) {

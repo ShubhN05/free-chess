@@ -57,3 +57,32 @@ test('presses off the board are ignored', () => {
   t.down(at(null, 0)); t.up(at(null, 0));
   assert.deepEqual(log, []);
 });
+
+test('released waits until the finger is lifted', async () => {
+  const { t } = tracker();
+  let free = false;
+  await t.released();
+  assert.equal(t.holding(), false);
+  t.down(at(12, 0));
+  assert.equal(t.holding(), true);
+  t.released().then(() => { free = true; });
+  t.move(at(20, 20));
+  await Promise.resolve();
+  assert.equal(free, false);
+  t.up(at(28, 40));
+  await Promise.resolve();
+  assert.equal(free, true);
+  assert.equal(t.holding(), false);
+});
+
+test('an interrupted press also counts as released', async () => {
+  for (const end of [t => t.cancel(at(12, 0)), t => { t.move(at(20, 20)); t.down(at(5, 0, 0, 2)); }]) {
+    const { t } = tracker();
+    let free = false;
+    t.down(at(12, 0));
+    t.released().then(() => { free = true; });
+    end(t);
+    await Promise.resolve();
+    assert.equal(free, true);
+  }
+});
