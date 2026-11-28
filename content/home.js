@@ -6,6 +6,13 @@ export default {
   titleGold: 'royal game',
   intro: 'Play chess free, right in your browser. No payment and no login.',
   playNow: 'Play now',
+  learnNow: 'Start learning',
+  board: {
+    src: 'assets/hero-board.webp',
+    alt: 'A wooden chess board with gold and black pieces set up to start a game',
+    width: 937,
+    height: 484,
+  },
   choose: 'Choose your path',
   soon: 'Coming soon',
   cards: [

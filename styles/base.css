@@ -1,10 +1,11 @@
 /* Shared look: dark and gold. */
 :root {
-  --bg: #080a12;
+  --bg: #1b1a1d;
   --ink: #f4efe4;
   --dim: #a6a9bd;
   --gold: #e3bb6b;
   --gold-light: #fff0c2;
+  --gold-warm: #e8c77e;
   --line: rgba(227, 187, 107, .24);
   --panel: rgba(255, 255, 255, .045);
   --display: Cinzel, Georgia, serif;
@@ -23,10 +24,14 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: -1;
+  /* Warm light, and a few faint lines. */
   background:
-    radial-gradient(60vw 60vw at 80% 12%, rgba(112, 78, 190, .28), transparent 65%),
-    radial-gradient(50vw 50vw at 6% 90%, rgba(30, 120, 130, .22), transparent 65%),
-    radial-gradient(40vw 40vw at 60% 40%, rgba(227, 187, 107, .12), transparent 70%);
+    linear-gradient(118deg, transparent 63.9%, rgba(227, 187, 107, .065) 64%, transparent 64.12%),
+    linear-gradient(62deg, transparent 77.9%, rgba(227, 187, 107, .055) 78%, transparent 78.12%),
+    linear-gradient(152deg, transparent 31.9%, rgba(227, 187, 107, .045) 32%, transparent 32.12%),
+    radial-gradient(55vw 45vw at 78% 14%, rgba(150, 112, 56, .22), transparent 66%),
+    radial-gradient(45vw 40vw at 4% 92%, rgba(132, 106, 66, .2), transparent 68%),
+    radial-gradient(80vw 60vw at 45% 40%, rgba(255, 255, 255, .025), transparent 70%);
 }
 h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.2; }
 
@@ -96,7 +101,7 @@ dialog.ask {
   width: min(92vw, 420px);
   border: 1px solid var(--gold);
   border-radius: 18px;
-  background: #141726;
+  background: #232125;
   color: var(--ink);
   box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
 }
