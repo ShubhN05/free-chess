@@ -43,6 +43,7 @@ export function gameScreen(root, context) {
   let endShown = false;
   let gone = false;
   let gameId = '';
+  let motion = store.loadMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   let savedState = ''; // what was last saved, so that only real changes are written
 
   const button = (label, onclick, extra = '') =>
@@ -55,6 +56,7 @@ export function gameScreen(root, context) {
     resign: button(words.buttons.resign, () => controller?.resign()),
     newGame: button(words.buttons.newGame, () => leave()),
     home: button(words.buttons.home, () => go('home')),
+    motion: button('', () => setMotion(!motion), 'wide'),
     // Last, so that appearing and disappearing moves no other button.
     claim: button(words.buttons.claim, () => controller?.claim(), 'gold'),
   };
@@ -77,6 +79,19 @@ export function gameScreen(root, context) {
       hint,
       el('div', { class: 'panel' }, el('h2', {}, words.moves), moves)));
   root.append(page);
+
+  function drawMotion() {
+    buttons.motion.textContent = words.buttons[motion ? 'motionOn' : 'motionOff'];
+  }
+
+  function setMotion(on) {
+    motion = on;
+    store.saveMotion(on);
+    board?.setMotion(on);
+    drawMotion();
+  }
+
+  drawMotion();
 
   // Shows one question box; `then` gets the answer unless the box is closed.
   async function ask(options, then) {
@@ -206,7 +221,7 @@ export function gameScreen(root, context) {
     }
 
     board.setOrientation(view.orientation);
-    board.setPosition(view.board);
+    board.setPosition(view.board, view.lastMove);
     board.setHighlights(view);
     status.textContent = message;
     hint.textContent = view.claim === 'choosing' ? words.choose : hintText(view.hint, view.board);
@@ -239,7 +254,11 @@ export function gameScreen(root, context) {
       asked = null;
       if (view.status.over && !endShown) {
         endShown = true;
-        showEnd(message);
+        // The last move is seen before the result covers the board.
+        const game = controller;
+        board.settled().then(() => {
+          if (!gone && endShown && controller === game && game.view().status.over) showEnd(message);
+        });
       }
     }
   }
@@ -278,6 +297,7 @@ export function gameScreen(root, context) {
       describe,
     });
     board.setTheme(theme);
+    board.setMotion(motion);
     begin(session);
   }
 
