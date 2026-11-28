@@ -37,7 +37,8 @@ export default {
     },
     {
       goal: 'move', fen: '7k/8/8/8/8/8/4r3/4K3 w - -', accept: ['e1e2'],
-      say: 'The black rook stands next to your king, and nothing protects it. Capture it.',
+      say: 'The black rook attacks your king, and nothing protects the rook. Capture it.',
+      wrong: 'Nothing protects that rook, so your king can take it.',
     },
   ],
   checks: [
