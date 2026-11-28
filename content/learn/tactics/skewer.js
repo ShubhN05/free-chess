@@ -46,7 +46,7 @@ export default {
       question: 'What should you check before giving a skewer?',
       choices: ['That your checking piece cannot simply be taken', 'That it is move twenty', 'That both queens are gone'],
       answer: 0,
-      explain: 'A checking piece next to an unprotected square can be captured.',
+      explain: 'If the king or another piece can take your checking piece, the skewer fails.',
     },
   ],
 };

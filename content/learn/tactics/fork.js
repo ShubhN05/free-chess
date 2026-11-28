@@ -17,9 +17,9 @@ export default {
       say: 'Even a pawn can fork. This one attacks a rook and a knight together.',
     },
     {
-      fen: PAWN,
+      fen: 'r3k3/2N5/8/8/8/8/8/6K1 b - -',
       say: 'Forks with check are the strongest, because the king has to be answered first.',
-      arrows: [['d4', 'd5']],
+      arrows: [['c7', 'e8'], ['c7', 'a8']],
     },
   ],
   tries: [

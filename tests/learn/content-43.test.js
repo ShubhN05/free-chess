@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFen, applyMove } from '../../src/engine/index.js';
+import { parseFen, applyMove, legalMoves, inCheck } from '../../src/engine/index.js';
 import { topics, loadLesson } from '../../src/learn/catalog.js';
 import { findMove } from '../../src/learn/moves.js';
 import { gains } from './material.js';
@@ -46,7 +46,11 @@ test('in "play the line" tasks every move of the learner is the only best one', 
 });
 
 test('a two-move mate has no mate in one, and says what to do after the first move', async () => {
-  const mates = position => gains(position, 1).some(m => m.gain >= 1000);
+  // Judged by the rules engine: the material search sees further than one move.
+  const mates = position => legalMoves(position).some(move => {
+    const after = applyMove(position, move);
+    return inCheck(after) && legalMoves(after).length === 0;
+  });
   for (const topic of tactics()) {
     for (const task of (await loadLesson(topic.id)).tries.filter(t => t.goal === 'mate' && t.moves === 2)) {
       assert.equal(mates(parseFen(task.fen)), false, `${topic.id}: ${task.say}`);
