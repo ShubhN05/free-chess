@@ -12,6 +12,7 @@
 .board-slot { aspect-ratio: 1; width: 100%; }
 /* A world sets its own height. */
 .board-slot.has-scene { aspect-ratio: auto; }
+.board-slot.waiting { opacity: 0; }
 /* A fixed height, so the board does not jump while the computer thinks. */
 .versus { min-height: 22px; font-size: 14px; text-align: center; color: var(--dim); }
 .versus:empty { display: none; }
