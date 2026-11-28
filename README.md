@@ -32,7 +32,8 @@ computer can open one link and play, and learn.
 - The standard rules of chess ([FIDE Laws of Chess](https://handbook.fide.com/chapter/E012023)),
   including castling, en passant, promotion and every kind of draw. Some very
   rare positions where nobody can win end a little later than in tournament play.
-- The computer suits beginners and casual players. It is not an expert.
+- Easy is for new players, Medium for casual players, and Hard looks much
+  further ahead and can finish simple endings. It is not a chess master.
 - It works in a recent phone or computer browser.
 - Your games stay on your device. There are no accounts and no payments.
 
