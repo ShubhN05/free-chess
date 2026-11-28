@@ -69,6 +69,8 @@ export default {
       resign: 'Resign',
       newGame: 'New game',
       home: 'Home',
+      motionOn: 'Animation: on',
+      motionOff: 'Animation: off',
     },
   },
 
