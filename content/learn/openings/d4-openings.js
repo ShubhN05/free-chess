@@ -40,7 +40,7 @@ export default {
     {
       goal: 'line', fen: START, side: 'w', line: ['d2d4', 'd7d5', 'c1f4', 'g8f6', 'e2e3'],
       say: 'Play the London System: d4, bishop to f4, then e3.',
-      wrong: 'Bring the bishop out before playing e3.',
+      wrong: 'The order is d4, Bf4, e3. The bishop comes out before the e pawn.',
     },
   ],
   checks: [

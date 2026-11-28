@@ -56,7 +56,9 @@ function tryTask(task) {
   const position = positionOf(task?.fen);
   if (!position) return 'position';
   if (!isText(task.say)) return 'say';
-  if (!optional(task.hint, isText) || !optional(task.wrong, isText)) return 'hint or wrong';
+  if (![task.hint, task.wrong, task.wrongLater].every(line => optional(line, isText))) {
+    return 'hint or wrong';
+  }
   if (!Object.hasOwn(GOALS, task.goal)) return 'unknown goal';
   return GOALS[task.goal](task, position);
 }

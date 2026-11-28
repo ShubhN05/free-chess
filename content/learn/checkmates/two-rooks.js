@@ -3,7 +3,7 @@ export default {
   watch: [
     {
       fen: '8/8/8/3k4/8/8/7R/K5R1 w - -',
-      say: 'Two rooks can checkmate a lone king without any help. The method is called the ladder.',
+      say: 'Two rooks can mate a lone king by themselves. This ladder method is easy to learn, though not always the quickest.',
     },
     {
       fen: '8/8/8/3k4/8/8/7R/K5R1 w - -',
@@ -42,6 +42,7 @@ export default {
       goal: 'mate', fen: '8/4k3/R7/8/8/8/8/1R4K1 w - -', moves: 2,
       say: 'Checkmate in two moves. Use your rooks like a ladder.',
       wrong: 'That does not force mate in time. Which rank can you check on first?',
+      wrongLater: 'The first move was right. Now find the move that gives checkmate.',
     },
   ],
   checks: [
