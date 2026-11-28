@@ -43,7 +43,7 @@ export default {
       question: 'How can you answer a double check?',
       choices: ['Only by moving the king', 'By blocking either check', 'By capturing either checking piece'],
       answer: 0,
-      explain: 'One move cannot stop two checks any other way, unless the king itself captures.',
+      explain: 'One move cannot block or capture two checkers, so the king must move. It may capture as it goes.',
     },
     {
       question: 'Where does a double check come from?',

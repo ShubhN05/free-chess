@@ -14,8 +14,8 @@ export default {
       arrows: [['b3', 'd5'], ['d1', 'd5'], ['d8', 'd5']],
     },
     {
-      fen: COUNT, line: ['b3d5', 'd8d5', 'd1d5'],
-      say: 'Capture with the cheaper piece first. White ends a knight ahead.',
+      fen: COUNT, line: ['b3d5'],
+      say: 'Capture with the cheaper piece first. Taking back would lose the rook to Rxd5, so White is a knight ahead.',
     },
     {
       fen: QUIET, line: ['f3f6'],
@@ -37,7 +37,7 @@ export default {
       goal: 'mate', fen: QUIET, moves: 2,
       say: 'Find mate in two moves. The first move need not be a check.',
       wrong: 'Look for a threat that Black has no way to stop.',
-      wrongLater: 'Now deliver the mate on a square your bishop protects.',
+      wrongLater: 'Now find the check that ends the game.',
     },
   ],
   checks: [
