@@ -29,7 +29,7 @@ test('every practice task in every lesson can be finished', async () => {
 });
 
 const READING = ['white-first', 'history', 'manners-clocks', 'ratings', 'titles', 'repertoire'];
-const WRITTEN = [...Array.from({ length: 37 }, (_, i) => i + 1), 72, 73];
+const WRITTEN = [...Array.from({ length: 50 }, (_, i) => i + 1), 72, 73];
 
 test('the lessons of this part are written', () => {
   for (const topic of topics().filter(t => WRITTEN.includes(t.number))) {
