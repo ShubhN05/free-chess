@@ -6,6 +6,7 @@ const SETTINGS_KEY = 'freechess.settings';
 
 const CHOICE_KEY = 'freechess.choice';
 const LEARN_KEY = 'freechess.learn';
+const MOTION_KEY = 'freechess.motion';
 const LEVELS = ['easy', 'medium', 'hard'];
 
 // Saved data may have been edited, so only known values are accepted.
@@ -71,6 +72,21 @@ export function createStore(backend) {
         clearGame();
         return null;
       }
+    },
+
+    // Piece animation. Until the player chooses, the device setting decides.
+    loadMotion(prefersLess) {
+      let saved = null;
+      try { saved = backend.getItem(MOTION_KEY); } catch { /* use the device setting */ }
+      if (saved === 'on') return true;
+      if (saved === 'off') return false;
+      return !prefersLess;
+    },
+
+    saveMotion(on) {
+      try {
+        backend.setItem(MOTION_KEY, on ? 'on' : 'off');
+      } catch { /* the choice is simply not remembered */ }
     },
 
     // Learn progress; its meaning is checked by the code that reads it.
