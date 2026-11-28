@@ -50,7 +50,7 @@ export default {
     {
       goal: 'line', fen: START, side: 'w',
       line: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1'],
-      say: 'Play the Ruy Lopez: e4, Nf3, Bb5. When Black asks the bishop, retreat to a4 and castle.',
+      say: 'Play the Ruy Lopez: e4, Nf3, Bb5. When Black attacks the bishop with a6, move it back to a4, then castle.',
       wrong: 'The order is e4, Nf3, Bb5, Ba4, castle.',
     },
   ],

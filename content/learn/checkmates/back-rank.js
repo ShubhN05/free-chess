@@ -42,6 +42,7 @@ export default {
       goal: 'mate', fen: '2rr2k1/5ppp/8/8/8/8/3Q1PPP/3R2K1 w - -', moves: 2,
       say: 'Black has one defender too few. Checkmate in two moves.',
       wrong: 'That does not force mate in time. Which piece can you capture with check?',
+      wrongLater: 'The first move was right. Now find the move that gives checkmate.',
     },
     {
       goal: 'move', fen: THREAT, defend: true,

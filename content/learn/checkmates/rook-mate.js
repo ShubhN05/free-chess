@@ -40,6 +40,7 @@ export default {
       goal: 'mate', fen: 'k7/7R/2K5/8/8/8/8/8 w - -', moves: 2,
       say: 'Checkmate in two moves.',
       wrong: 'That does not force mate in time. Bring your king one step closer.',
+      wrongLater: 'The first move was right. Now find the move that gives checkmate.',
     },
   ],
   checks: [

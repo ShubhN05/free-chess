@@ -44,10 +44,12 @@ export default {
       goal: 'mate', fen: '7k/8/6KB/8/4N3/8/8/8 w - -', moves: 2,
       say: 'Checkmate in two moves.',
       wrong: 'That does not force mate in time. Start with a bishop check.',
+      wrongLater: 'The first move was right. Now find the move that gives checkmate.',
     },
   ],
   checks: [
     {
+      fen: DARK,
       question: 'Your bishop moves on dark squares. In which corner can you force mate?',
       choices: ['a1 or h8', 'a8 or h1', 'Any corner'],
       answer: 0,
@@ -57,7 +59,7 @@ export default {
       question: 'Which rule makes a slow attempt risky?',
       choices: ['The 50-move rule', 'Castling', 'En passant'],
       answer: 0,
-      explain: 'Fifty moves each without a capture or pawn move lets the other side claim a draw.',
+      explain: 'Fifty moves each without a capture or pawn move lets a player claim a draw.',
     },
   ],
 };

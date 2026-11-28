@@ -22,6 +22,7 @@ export function createPractice(task, { random, schedule, onChange = () => {} } =
   let frame = null; // an earlier picture, while moves are being played out
   let last = null;
   let shown = false;
+  let started = false; // a first move has been accepted
   let destroyed = false;
 
   const blocked = () => destroyed || delay.waiting() || attempt.done();
@@ -43,9 +44,11 @@ export function createPractice(task, { random, schedule, onChange = () => {} } =
     pending = null;
     hint = null;
     if (!result.ok) {
-      const say = result.reason === 'not-it' ? task.wrong ?? null : null;
+      const advice = (started && task.wrongLater) || task.wrong;
+      const say = result.reason === 'not-it' ? advice ?? null : null;
       feedback = { kind: result.reason, guard: result.guard ?? null, say };
     } else {
+      started = true;
       feedback = { kind: attempt.done() ? 'done' : 'right', guard: null, say: null };
       if (result.reply) {
         frame = picture(result.after, uci);
@@ -209,6 +212,7 @@ export function createPractice(task, { random, schedule, onChange = () => {} } =
       frame = null;
       last = null;
       shown = false;
+      started = false;
       onChange();
     },
 

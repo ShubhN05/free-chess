@@ -5,7 +5,7 @@ export default {
   watch: [
     {
       fen: START,
-      say: 'A queen and king can always mate a lone king, if the queen is not left to be captured.',
+      say: 'A queen and king can mate a lone king. These moves teach a safe method; they are not always the quickest.',
     },
     {
       fen: START,
@@ -20,7 +20,7 @@ export default {
     },
     {
       fen: '8/8/8/6k1/8/5Q2/8/6K1 b - -',
-      say: 'Step by step the king is pushed to the edge of the board.',
+      say: 'Here the king gives way. The queen keeps following, and its room shrinks until it is on the edge.',
       line: ['g5h4', 'f3g2', 'h4h5', 'g2g3', 'h5h6', 'g3g4', 'h6h7', 'g4g5'],
     },
     {
@@ -49,10 +49,12 @@ export default {
       goal: 'mate', fen: '7k/8/8/5KQ1/8/8/8/8 w - -', moves: 2,
       say: 'Checkmate in two moves. Bring your king first.',
       wrong: 'That does not force mate in time. Which king move keeps the black king trapped?',
+      wrongLater: 'The first move was right. Now find the move that gives checkmate.',
     },
   ],
   checks: [
     {
+      fen: START,
       question: 'Where is a good place for the queen while you push the king back?',
       choices: ['A knight’s jump from the enemy king', 'Next to the enemy king', 'In your own corner'],
       answer: 0,
