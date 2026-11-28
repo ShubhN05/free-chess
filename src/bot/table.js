@@ -8,7 +8,7 @@ export const UPPER = 'upper'; // at most the score
 // Mate scores are stored as a distance from the position itself.
 const shifted = (score, by) => (isMateScore(score) ? score + Math.sign(score) * by : score);
 
-export function createTable({ limit = 400000 } = {}) {
+export function createTable({ limit = 200000 } = {}) { // small enough for a phone
   const entries = new Map();
   return {
     size: () => entries.size,

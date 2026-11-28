@@ -52,12 +52,12 @@ const passed = node => ({
 export function search(position, {
   depth, quiet = false, drawAware = false, timeMs = 1000,
   seen = new Set(), now = () => performance.now(), random = Math.random,
+  table = createTable(),
 }) {
   const ordering = createOrdering();
   let root = ordering.sort(shuffled(fastMoves(position), random));
   if (root.length === 0) return null;
   const deadline = now() + timeMs;
-  const table = createTable();
   const before = new Set([...seen].map(hashOfKey)); // positions the game has been in
   const line = new Set(); // positions on the way to the one being searched
   const selective = depth >= SELECTIVE_FROM;
@@ -165,7 +165,7 @@ export function search(position, {
         }
         if (score >= beta) {
           ordering.reward(move, left, ply);
-          table.write(key, { depth: left, score, bound: LOWER, move, ply });
+          if (trusted) table.write(key, { depth: left, score, bound: LOWER, move, ply });
           return score;
         }
         if (score > best) {
@@ -173,7 +173,7 @@ export function search(position, {
           choice = move;
         }
       }
-      if (Number.isFinite(best)) {
+      if (trusted && Number.isFinite(best)) {
         table.write(key, {
           depth: left, score: best, bound: choice ? EXACT : UPPER, move: choice, ply,
         });
