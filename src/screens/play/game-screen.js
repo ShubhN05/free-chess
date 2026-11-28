@@ -293,14 +293,23 @@ export function gameScreen(root, context) {
     applyThemeColours(page, theme);
     show(createBoard);
     begin(session);
-    // The classic board is there at once; a chosen world replaces it when its
-    // pictures have arrived.
-    const world = await loadWorld(store.loadWorld());
+    await enterWorld(store.loadWorld());
+  }
+
+  // The classic board stands in until a chosen world's pictures have arrived.
+  async function enterWorld(chosen) {
+    if (chosen === 'classic') return;
+    // Saved pictures arrive in a moment: wait that long before showing classic.
+    const reveal = () => slot.classList.remove('waiting');
+    slot.classList.add('waiting');
+    const patience = setTimeout(reveal, 700);
+    const world = await loadWorld(chosen);
+    clearTimeout(patience);
+    reveal();
     if (gone || !world) return;
     theme = { ...theme, world };
     board.destroy();
     show(createSceneBoard);
-    page.classList.add('in-world');
     asked = null; // a question on screen is asked again, with the new pieces
     update();
   }
