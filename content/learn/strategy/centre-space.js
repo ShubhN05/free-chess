@@ -21,7 +21,7 @@ export default {
       say: 'Space is the room behind your pawns. With more of it, your pieces move about more easily.',
     },
     {
-      fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -',
+      fen: '4k3/pppp1ppp/8/3PP3/2P2P2/8/PP4PP/4K3 w - -',
       say: 'A big centre must be defended. Pawns pushed too far can become targets.',
     },
   ],
@@ -37,8 +37,8 @@ export default {
       goal: 'move',
       fen: '4k3/pppp1ppp/8/8/4P3/8/PPPP1PPP/4K3 w - -',
       accept: ['d2d4'],
-      say: 'Build a two-pawn centre: put a second pawn beside the first.',
-      wrong: 'The new pawn should stand next to the one on e4.',
+      say: 'Build a two-pawn centre: add a second pawn on a centre square beside the first.',
+      wrong: 'The centre squares are d4, e4, d5 and e5.',
     },
   ],
   checks: [

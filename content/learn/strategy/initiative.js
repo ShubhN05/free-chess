@@ -16,7 +16,7 @@ export default {
       say: 'Black must move the queen again, while White has gained a developing move.',
     },
     {
-      fen: 'rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq -',
+      fen: 'rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq -',
       say: 'Such a gain of time is called a tempo.',
     },
     {

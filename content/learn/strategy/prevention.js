@@ -37,7 +37,7 @@ export default {
       goal: 'move',
       fen: 'rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -',
       accept: ['h2h3'],
-      say: 'Stop the pin before it happens.',
+      say: 'Stop the pin before it happens, with a small pawn move.',
       wrong: 'Guard the g4 square with a pawn.',
     },
   ],

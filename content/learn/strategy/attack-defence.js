@@ -2,12 +2,12 @@ export default {
   id: 'attack-defence',
   watch: [
     {
-      fen: '6k1/5ppp/8/6N1/8/3Q4/8/6K1 w - -',
+      fen: '5rk1/5ppp/8/6N1/8/3Q4/8/6K1 w - -',
       say: 'An attack usually works when more pieces attack a point than can defend it.',
       arrows: [['d3', 'h7'], ['g5', 'h7']],
     },
     {
-      fen: '6k1/5ppp/8/6N1/8/3Q4/8/6K1 w - -',
+      fen: '5rk1/5ppp/8/6N1/8/3Q4/8/6K1 w - -',
       say: 'Queen and knight both aim at h7. Only the king defends it.',
       line: ['d3h7'],
     },
@@ -36,7 +36,7 @@ export default {
     },
     {
       goal: 'mate',
-      fen: '6k1/5ppp/8/6N1/8/3Q4/8/6K1 w - -',
+      fen: '5rk1/5ppp/8/6N1/8/3Q4/8/6K1 w - -',
       moves: 1,
       say: 'Two pieces against one defender: give checkmate.',
       wrong: 'Aim at the pawn beside the black king that your knight also attacks.',
