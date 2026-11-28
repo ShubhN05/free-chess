@@ -71,6 +71,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold-light)
 .tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border: 0; min-width: 0; }
 .tiles legend { margin-bottom: 10px; font: 600 18px var(--display); }
 .tiles.row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Four levels: two rows of two on a phone, one row when there is room. */
+.tiles.row.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 560px) { .tiles.row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .choice {
   position: relative;
   display: grid;

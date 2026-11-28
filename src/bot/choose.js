@@ -6,8 +6,17 @@ import { search } from './search.js';
 import { evaluate } from './evaluate.js';
 import { sensible } from './blunder.js';
 import { LEVELS, CLAIM_LIMIT } from './levels.js';
+import { createMaster } from './master/search.js';
+import { bookMove } from './master/book.js';
+import { findMove } from './master/find.js';
 
 const named = ({ from, to }) => ({ from: squareName(from), to: squareName(to) });
+
+function answerOf(move) {
+  const answer = named(move);
+  if (move.promotion) answer.promotion = move.promotion;
+  return { type: 'move', move: answer };
+}
 
 // Every position this game has been in, so the search can see repetitions.
 function seenKeys(game) {
@@ -20,12 +29,26 @@ function seenKeys(game) {
   return keys;
 }
 
+// Kept between moves: what it has worked out stays useful. Made when first needed.
+let master = null;
+
+function think(game, settings, random, now) {
+  const options = { ...settings, seen: seenKeys(game), random, now };
+  if (settings.engine !== 'master') return search(game.position, options);
+  master ??= createMaster();
+  return master.search(game.position, options);
+}
+
 // Returns null if the game is over. Never changes the game.
 export function chooseMove(game, level, { random = Math.random, now, overrides = {} } = {}) {
   if (!Object.hasOwn(LEVELS, level)) throw new Error('Unknown level: ' + level);
   if (game.status().over) return null;
   const settings = { ...LEVELS[level], ...overrides };
-  const found = search(game.position, { ...settings, seen: seenKeys(game), random, now });
+  if (settings.book) {
+    const known = bookMove(game, random);
+    if (known) return answerOf(findMove(game.position, known));
+  }
+  const found = think(game, settings, random, now);
 
   // Near a draw limit the search sees every quiet line as level, so a computer
   // that is clearly ahead on the board only claims if it also sees trouble.
@@ -43,7 +66,5 @@ export function chooseMove(game, level, { random = Math.random, now, overrides =
     move = moves[Math.floor(random() * moves.length)];
   }
   if (settings.noBlunders) move = sensible(game.position, move, random);
-  const answer = named(move);
-  if (move.promotion) answer.promotion = move.promotion;
-  return { type: 'move', move: answer };
+  return answerOf(move);
 }

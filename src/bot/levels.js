@@ -7,6 +7,8 @@ export const LEVELS = {
   },
   medium: { depth: 3, quiet: true, drawAware: true, mistakes: 0, timeMs: 3000 },
   hard,
+  // Its own, much faster engine (master/), with an opening book.
+  master: { engine: 'master', book: true, depth: 64, mistakes: 0, timeMs: 3000 },
   hint: { ...hard, timeMs: 1000 },
 };
 

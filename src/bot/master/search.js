@@ -228,11 +228,6 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
     if (!full && !check && Math.abs(beta) < WON) {
       // So far ahead that a few moves will not lose it all.
       if (depth <= 7 && value - 80 * (depth - (improving ? 1 : 0)) >= beta) return value;
-      // So far behind that only captures could help.
-      if (depth <= 3 && value + 220 * depth <= alpha) {
-        const score = calm(alpha, beta, ply);
-        if (score <= alpha) return score;
-      }
       // If doing nothing is already too good, a real move will be as well.
       // Not when only pawns are left: there, having to move can be the problem.
       if (mayPass && depth >= 3 && value >= beta && pieces()) {
@@ -400,20 +395,20 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
         mayStop = d > 1;
         rootDepth = d;
         const progress = { move: 0, score: 0 };
-        let window = d >= 5 ? 28 : INFINITE;
-        let alpha = Math.max(-INFINITE, score - window);
-        let beta = Math.min(INFINITE, score + window);
+        let band = d >= 5 ? 28 : INFINITE;
+        let alpha = Math.max(-INFINITE, score - band);
+        let beta = Math.min(INFINITE, score + band);
         try {
           // Looking in a narrow band around the last score is quicker; widen it
           // when the answer falls outside.
           for (;;) {
             const found = atRoot(root, d, alpha, beta, progress);
             if (found <= alpha && alpha > -INFINITE) {
-              window *= 3;
-              alpha = window > 900 ? -INFINITE : found - window;
+              band *= 3;
+              alpha = band > 900 ? -INFINITE : found - band;
             } else if (found >= beta && beta < INFINITE) {
-              window *= 3;
-              beta = window > 900 ? INFINITE : found + window;
+              band *= 3;
+              beta = band > 900 ? INFINITE : found + band;
               root.splice(root.indexOf(progress.move), 1);
               root.unshift(progress.move);
             } else break;

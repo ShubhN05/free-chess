@@ -8,7 +8,7 @@ const CHOICE_KEY = 'freechess.choice';
 const LEARN_KEY = 'freechess.learn';
 const MOTION_KEY = 'freechess.motion';
 const WORLD_KEY = 'freechess.world';
-const LEVELS = ['easy', 'medium', 'hard'];
+const LEVELS = ['easy', 'medium', 'hard', 'master'];
 
 // Saved data may have been edited, so only known values are accepted.
 const oneOf = (value, allowed) => (allowed.includes(value) ? value : allowed[0]);
