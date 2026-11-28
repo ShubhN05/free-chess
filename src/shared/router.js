@@ -1,5 +1,5 @@
 // Moving between pages with the part of the address after "#".
-const PAGES = ['play', 'game'];
+const PAGES = ['play', 'game', 'themes'];
 
 const LEARN = /^#\/learn(?:\/([a-z0-9-]+))?$/;
 
