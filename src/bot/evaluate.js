@@ -10,6 +10,7 @@ const FULL = 24;
 const centrality = (file, rank) => 7 - Math.abs(file - 3.5) - Math.abs(rank - 3.5);
 const PAWN_ADVANCE = [0, 0, 4, 10, 20, 35, 60, 0];
 const centrePawn = (file, rank) => (file === 3 || file === 4 ? (rank >= 2 ? 12 : -8) : 0);
+const SHUT_IN = 45; // a piece standing in front of its own unmoved centre pawn
 
 // Where each piece likes to stand, seen from its own side (rank 0 is home).
 const PLACE = {
@@ -83,6 +84,11 @@ function sideScore(mine, theirs, board, ending, theirTurn) {
   }
   for (const { type, file, rank } of mine.others) {
     score += PLACE[type](file, rank);
+    // It keeps that pawn, and often a bishop behind it, from coming out.
+    if (rank === 2 && (file === 3 || file === 4)
+      && mine.pawns.some(pawn => pawn.file === file && pawn.rank === 1)) {
+      score -= SHUT_IN * (1 - ending);
+    }
     // A rook is happiest where no pawn is in its way.
     if (type === 'R' && !mine.pawnsOnFile[file]) score += theirs.pawnsOnFile[file] ? 12 : 25;
   }
