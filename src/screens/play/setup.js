@@ -36,7 +36,7 @@ export function setupScreen(root, context) {
   const friendOptions = el('label', { class: 'check' }, turn, el('span', {}, words.autoFlip));
   const computerOptions = el('div', { class: 'computer-options' },
     tiles('level', words.level, Object.entries(words.levels)
-      .map(([value, title]) => [value, title, words.levelHints[value]]), 'row'),
+      .map(([value, title]) => [value, title, words.levelHints[value]]), 'row four'),
     tiles('colour', words.yourColour, Object.entries(words.colours), 'row'));
 
   function showOptions() {
