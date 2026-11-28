@@ -9,8 +9,12 @@ const TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
   '.json': 'application/json; charset=utf-8',
 };
+
+// The kind of file, or undefined for one that must not be served.
+export const typeOf = file => TYPES[path.extname(file)];
 
 // The file a web address points to, or null if it must not be served.
 export function resolvePath(root, url) {
@@ -29,7 +33,7 @@ export function resolvePath(root, url) {
 function start(root, port) {
   createServer(async (request, response) => {
     const file = resolvePath(root, request.url);
-    const type = file && TYPES[path.extname(file)];
+    const type = file && typeOf(file);
     try {
       if (!type) throw new Error('not served');
       const body = await readFile(file);
