@@ -155,6 +155,8 @@ export function createBoard(container, {
     },
     // Resolves when no piece is moving.
     settled: () => queue.settled(),
+    holding: () => tracker.holding(),
+    released: () => tracker.released(),
     destroy() {
       listeners.abort();
       queue.finish();

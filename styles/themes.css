@@ -1,0 +1,30 @@
+/* The Themes page: one card for each board. */
+.themes-page { max-width: 900px; margin: 0 auto; padding: 16px 16px 48px; }
+.themes-top { display: flex; justify-content: space-between; gap: 10px; }
+.themes-page h1 { margin: 22px 0 8px; font-size: clamp(28px, 6vw, 40px); color: var(--gold-warm); }
+.themes-page > p { color: var(--dim); }
+.themes-page > p.small { margin-top: 18px; font-size: 13px; }
+.looks { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 22px; }
+.look {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 12px 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.look:hover { border-color: var(--gold); }
+.look[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 18px 40px rgba(0, 0, 0, .5); }
+.look strong { font: 600 21px var(--display); color: #f7ebd0; }
+.look .about { color: var(--dim); font-size: 14px; }
+.look .state { color: var(--gold); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.preview { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 10px; object-fit: cover; }
+.preview.mini { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); overflow: hidden; padding: 0 calc(50% / 3 - 8px); background: var(--board-frame); }
+.preview.mini span { display: grid; min-width: 0; min-height: 0; place-items: center; background: var(--square-light); }
+.preview.mini span.shade { background: var(--square-dark); }
+.preview.mini .piece { width: 90%; height: 90%; }

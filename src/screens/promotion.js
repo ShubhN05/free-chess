@@ -1,5 +1,5 @@
 // The "which piece?" question, shared by games and lessons.
-import { pieceElement } from '../board/2d/pieces.js';
+import { pieceNode } from '../board/2d/pieces.js';
 import { el } from '../shared/dom.js';
 import text from '../../content/play.js';
 
@@ -11,7 +11,7 @@ export function promotionQuestion(color, theme) {
     const piece = color === 'w' ? type : type.toLowerCase();
     return {
       label: el('span', { class: 'choice-piece' },
-        pieceElement(piece, theme.style), el('small', {}, pieces[type])),
+        pieceNode(piece, theme), el('small', {}, pieces[type])),
       value: type,
       name: pieces[type],
     };
