@@ -12,7 +12,7 @@ export default {
     },
     {
       fen: OUTSIDE,
-      say: 'A passed pawn far from the other pawns is a decoy: the enemy king must go after it.',
+      say: 'An “outside” passed pawn, far from the other pawns, is a decoy: the enemy king must go after it.',
       marks: ['a5'],
     },
     {
