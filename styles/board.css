@@ -62,6 +62,25 @@
 }
 .board .ghost > .piece { width: 100%; height: 100%; }
 
+/* Pieces in the air, and what is left of a captured one. */
+.actor, .flash, .spark { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
+.actor { z-index: 3; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .35)); }
+.actor > .piece { display: block; width: 100%; height: 100%; }
+.flash {
+  z-index: 10001;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--flash) 28%, transparent 68%);
+}
+.spark {
+  z-index: 10002;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border-radius: 50%;
+  background: var(--flash);
+  box-shadow: 0 0 8px 2px var(--flash);
+}
+
 .board .sq > .star {
   position: absolute;
   inset: 20%;

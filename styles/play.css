@@ -26,6 +26,8 @@
 .actions .btn { padding: 8px 6px; }
 .actions .btn[hidden] { display: none; }
 .actions .btn:disabled { opacity: .45; cursor: default; transform: none; box-shadow: none; }
+/* Two columns wide, so its longer words stay on one line. */
+.actions .btn.wide { grid-column: span 2; }
 .actions .btn.gold { border-color: var(--gold); color: var(--gold-light); }
 .hint { color: var(--gold); font-size: 14px; text-align: center; }
 .hint:empty { display: none; }
