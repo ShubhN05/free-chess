@@ -5,7 +5,11 @@ export default {
   status: {
     turn: '{colour} to move',
     check: ' (check)',
-    wins: { checkmate: '{colour} wins by checkmate.', resignation: '{loser} resigned. {colour} wins.' },
+    wins: {
+      checkmate: '{colour} wins by checkmate.',
+      resignation: '{loser} resigned. {colour} wins.',
+      timeout: '{loser} ran out of time. {colour} wins.',
+    },
     draws: {
       stalemate: 'Draw by stalemate.',
       'dead-position': 'Draw: checkmate is impossible.',
@@ -15,6 +19,7 @@ export default {
       fifty: 'Draw: 50 moves each without a capture or pawn move.',
       agreement: 'Draw agreed.',
       resignation: 'Draw: the other side cannot checkmate.',
+      timeout: 'Draw: time ran out, but the other side cannot checkmate.',
     },
   },
 
@@ -41,6 +46,29 @@ export default {
     yourColour: 'Your colour',
     colours: { w: 'White', b: 'Black', random: 'Random' },
     autoFlip: 'Turn the board after each move',
+    clock: 'Clock',
+    times: {
+      none: 'No timer',
+      '1+0': '1 + 0',
+      '3+2': '3 + 2',
+      '5+0': '5 + 0',
+      '10+0': '10 + 0',
+      '15+10': '15 + 10',
+      '90+30': '90 + 30',
+      custom: 'Custom',
+    },
+    timeKinds: {
+      '1+0': 'Bullet',
+      '3+2': 'Blitz',
+      '5+0': 'Blitz',
+      '10+0': 'Rapid',
+      '15+10': 'Rapid',
+      '90+30': 'Classical',
+      custom: 'Your own',
+    },
+    minutes: 'Minutes each',
+    increment: 'Seconds added',
+    clockHelp: 'Minutes for each player, then seconds added after each move. The clock starts after the first move. Timed games have no Undo.',
     start: 'Start game',
     resume: 'Continue game',
     replace: {
@@ -63,6 +91,7 @@ export default {
     moves: 'Moves',
     noMoves: 'No moves yet.',
     takenBy: 'Taken by {colour}',
+    clockOf: '{colour} clock',
     choose: 'Draw claim: tap a ringed piece, then the marked square.',
     buttons: {
       hint: 'Hint',

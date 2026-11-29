@@ -4,24 +4,28 @@ import { el } from '../../shared/dom.js';
 import { showDialog } from '../../shared/dialog.js';
 import { newGameId } from '../../shared/storage.js';
 import { resolveColour } from './setup-model.js';
+import {
+  TIME_CHOICES, LIMITS, cleanCustom, controlFor, newClockState,
+} from '../../shared/time-controls.js';
 import text from '../../../content/play.js';
 
 export function setupScreen(root, context) {
   const { store } = context;
   const words = text.setup;
   const choice = store.loadChoice();
+  const clock = store.loadTime();
   let dialog = null;
 
   // A set of radio buttons drawn as large tiles. `options` is [value, label, hint].
-  function tiles(name, label, options, extra = '') {
+  function tiles(name, label, options, extra = '', target = choice, save = store.saveChoice) {
     return el('fieldset', { class: `tiles ${extra}`.trim() },
       el('legend', {}, label),
       options.map(([value, title, description]) => {
         const input = el('input', { type: 'radio', name, value });
-        input.checked = choice[name] === value;
+        input.checked = target[name] === value;
         input.addEventListener('change', () => {
-          choice[name] = value;
-          store.saveChoice(choice);
+          target[name] = value;
+          save(target);
           showOptions();
         });
         return el('label', { class: 'choice' }, input,
@@ -39,9 +43,35 @@ export function setupScreen(root, context) {
       .map(([value, title]) => [value, title, words.levelHints[value]]), 'row four'),
     tiles('colour', words.yourColour, Object.entries(words.colours), 'row'));
 
+  // Your own minutes and seconds. What is typed is tidied when you leave the box.
+  function number(name, label) {
+    const [least, most] = LIMITS[name];
+    const input = el('input', {
+      type: 'number', min: least, max: most, step: 1, inputmode: 'numeric', value: clock[name],
+    });
+    input.addEventListener('change', () => {
+      Object.assign(clock, cleanCustom({ ...clock, [name]: input.value }));
+      input.value = clock[name];
+      store.saveTime(clock);
+    });
+    return el('label', {}, el('span', {}, label), input);
+  }
+
+  const custom = el('div', { class: 'custom-time' },
+    number('minutes', words.minutes), number('increment', words.increment));
+  const clockHelp = el('p', { class: 'clock-help' }, words.clockHelp);
+  const timeOptions = el('div', { class: 'time-options' },
+    tiles('choice', words.clock, TIME_CHOICES
+      .map(value => [value, words.times[value], words.timeKinds[value]]),
+    'row times', clock, store.saveTime),
+    custom,
+    clockHelp);
+
   function showOptions() {
     friendOptions.hidden = choice.opponent !== 'friend';
     computerOptions.hidden = choice.opponent !== 'computer';
+    custom.hidden = clock.choice !== 'custom';
+    clockHelp.hidden = clock.choice === 'none';
   }
 
   function open(session) {
@@ -62,7 +92,9 @@ export function setupScreen(root, context) {
       store.clearGame();
     }
     const computer = choice.opponent === 'computer';
+    const control = controlFor(clock);
     open({
+      clock: control ? newClockState(control) : null,
       id: newGameId(),
       game: new Game(),
       autoFlip: !computer && turn.checked,
@@ -90,6 +122,7 @@ export function setupScreen(root, context) {
       ]),
       friendOptions,
       computerOptions,
+      timeOptions,
       el('button', { type: 'button', class: 'btn main wide', onclick: start }, words.start))));
 
   return () => dialog?.close();
