@@ -49,6 +49,17 @@ export function statusText({ over, result, reason, check }, turn) {
   return fill(status.wins[reason], { colour: colour[result], loser });
 }
 
+// Time left: whole seconds, rounded up, and tenths when it is nearly gone.
+export function clockText(ms) {
+  const two = n => String(n).padStart(2, '0');
+  const tenths = Math.ceil(ms / 100);
+  if (tenths < 200) return `0:${two(Math.floor(tenths / 10))}.${tenths % 10}`;
+  const seconds = Math.ceil(ms / 1000);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  return hours ? `${hours}:${two(minutes)}:${two(seconds % 60)}` : `${minutes}:${two(seconds % 60)}`;
+}
+
 // The suggested move in words, for everyone including screen reader users.
 export function hintText(hint, board) {
   if (!hint) return '';

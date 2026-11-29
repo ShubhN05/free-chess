@@ -11,8 +11,10 @@ import { GAME_KEY, newGameId } from '../../shared/storage.js';
 import { createBotClient } from '../../bot/client.js';
 import { createPlayController } from './controller.js';
 import {
-  capturedPieces, moveRows, resultText, hintText, fill,
+  capturedPieces, moveRows, resultText, hintText, clockText, fill,
 } from './view-model.js';
+import { createClock } from './clock.js';
+import { newClockState } from '../../shared/time-controls.js';
 import { resolveColour } from './setup-model.js';
 import { promotionQuestion } from '../promotion.js';
 import text from '../../../content/play.js';
@@ -72,10 +74,19 @@ export function gameScreen(root, context) {
   buttons.hint.hidden = true;
   const above = el('div', { class: 'taken' });
   const below = el('div', { class: 'taken' });
+  const clockBox = () => {
+    const box = el('div', { class: 'clock', role: 'timer' });
+    box.hidden = true;
+    return box;
+  };
+  const clockAbove = clockBox();
+  const clockBelow = clockBox();
   const slot = el('div', { class: 'board-slot' });
   const moves = el('ol', { class: 'moves' });
   const page = el('div', { class: 'game' },
-    el('div', { class: 'board-column' }, status, versus, trouble, above, slot, below),
+    el('div', { class: 'board-column' }, status, versus, trouble,
+      el('div', { class: 'player' }, above, clockAbove), slot,
+      el('div', { class: 'player' }, below, clockBelow)),
     el('div', { class: 'side' },
       el('div', { class: 'actions' }, Object.values(buttons)),
       hint,
@@ -172,9 +183,14 @@ export function gameScreen(root, context) {
     }, value => {
       if (value === 'home') go('home');
       if (value === 'again') {
-        const { autoFlip, mode } = controller.view();
+        const { autoFlip, mode, clock } = controller.view();
         begin({
-          id: newGameId(), game: new Game(), autoFlip, flipped: false, mode: nextMode(mode),
+          id: newGameId(),
+          game: new Game(),
+          autoFlip,
+          flipped: false,
+          mode: nextMode(mode),
+          clock: clock ? newClockState(clock) : null,
         });
       }
     });
@@ -208,6 +224,38 @@ export function gameScreen(root, context) {
     moves.scrollTop = moves.scrollHeight;
   }
 
+  // Shows both clocks beside the player they belong to.
+  function drawClocks(view) {
+    const top = otherColor(view.orientation);
+    for (const [box, colour] of [[clockAbove, top], [clockBelow, view.orientation]]) {
+      box.hidden = !view.clock;
+      if (!view.clock) continue;
+      const left = view.clock[colour];
+      const shown = clockText(left);
+      if (box.textContent !== shown) box.textContent = shown;
+      box.setAttribute('aria-label', `${fill(words.clockOf, { colour: text.colour[colour] })} ${shown}`);
+      box.classList.toggle('running', view.clock.running === colour);
+      // Nearly out: under a tenth of the starting time, and under half a minute.
+      box.classList.toggle('low', left < Math.min(30000, view.clock.minutes * 6000));
+    }
+  }
+
+  // Looks at the clock several times a second.
+  const ticking = setInterval(() => {
+    if (!controller || !board || controller.tick()) return;
+    const view = controller.view();
+    if (view.clock?.running) drawClocks(view);
+  }, 100);
+
+  // The time is written down whenever the page may be left.
+  const keepTime = () => {
+    const time = controller?.clockState();
+    if (time) store.saveClock(gameId, time);
+  };
+  const hidden = () => { if (document.visibilityState === 'hidden') keepTime(); };
+  window.addEventListener('pagehide', keepTime);
+  document.addEventListener('visibilitychange', hidden);
+
   const stateOf = ({ autoFlip, flipped }) =>
     JSON.stringify([controller.game.toJSON(), autoFlip, flipped]);
 
@@ -219,7 +267,9 @@ export function gameScreen(root, context) {
     if (state !== savedState) {
       savedState = state;
       const { autoFlip, flipped, mode } = view;
-      store.saveGame({ id: gameId, game: controller.game, autoFlip, flipped, mode });
+      store.saveGame({
+        id: gameId, game: controller.game, autoFlip, flipped, mode, clock: controller.clockState(),
+      });
     }
 
     board.setOrientation(view.orientation);
@@ -233,6 +283,7 @@ export function gameScreen(root, context) {
     drawTaken(above, top, taken[top]);
     drawTaken(below, view.orientation, taken[view.orientation]);
     drawMoves();
+    drawClocks(view);
 
     buttons.undo.disabled = !view.canUndo;
     buttons.claim.hidden = view.claim === 'none';
@@ -270,7 +321,12 @@ export function gameScreen(root, context) {
     endShown = false;
     asked = null;
     gameId = start.id ?? '';
-    controller = createPlayController({ ...start, bot, onChange: update });
+    controller = createPlayController({
+      ...start,
+      clock: start.clock ? createClock(start.clock) : null,
+      bot,
+      onChange: update,
+    });
     savedState = stateOf(controller.view());
     update();
   }
@@ -280,6 +336,13 @@ export function gameScreen(root, context) {
     if (event.key !== GAME_KEY || !board) return;
     const saved = store.loadGame();
     if (!saved || saved.id !== gameId) return;
+    // When only the time has changed, nothing else needs to start again.
+    const { autoFlip, flipped } = saved;
+    if (saved.clock && controller
+      && JSON.stringify([saved.game.toJSON(), autoFlip, flipped]) === stateOf(controller.view())) {
+      controller.adoptClock(saved.clock);
+      return;
+    }
     dialog?.close();
     begin(saved);
   }
@@ -335,6 +398,10 @@ export function gameScreen(root, context) {
 
   return () => {
     gone = true;
+    keepTime();
+    clearInterval(ticking);
+    window.removeEventListener('pagehide', keepTime);
+    document.removeEventListener('visibilitychange', hidden);
     window.removeEventListener('storage', follow);
     dialog?.close();
     controller?.destroy();

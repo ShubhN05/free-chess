@@ -74,6 +74,24 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold-light)
 /* Four levels: two rows of two on a phone, one row when there is room. */
 .tiles.row.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 560px) { .tiles.row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Eight clocks: four to a row. */
+.tiles.row.times { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.times .choice b { font-size: clamp(11.5px, 3.5vw, 15px); white-space: nowrap; }
+.time-options { display: grid; gap: 12px; }
+.custom-time { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.custom-time[hidden], .clock-help[hidden] { display: none; }
+.custom-time label { display: grid; gap: 6px; color: var(--dim); font-size: 14px; }
+.custom-time input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 600 16px Inter, system-ui, sans-serif;
+}
+.clock-help { color: var(--dim); font-size: 13px; }
 .choice {
   position: relative;
   display: grid;
