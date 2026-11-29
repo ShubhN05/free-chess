@@ -1,5 +1,6 @@
 // Saving on this device only. Storage may be blocked or damaged, so nothing here throws.
 import { Game } from '../engine/index.js';
+import { TIME_CHOICES, cleanCustom, cleanClockState } from './time-controls.js';
 
 export const GAME_KEY = 'freechess.game';
 const SETTINGS_KEY = 'freechess.settings';
@@ -8,6 +9,7 @@ const CHOICE_KEY = 'freechess.choice';
 const LEARN_KEY = 'freechess.learn';
 const MOTION_KEY = 'freechess.motion';
 const WORLD_KEY = 'freechess.world';
+const TIME_KEY = 'freechess.time';
 const LEVELS = ['easy', 'medium', 'hard', 'master'];
 
 // Saved data may have been edited, so only known values are accepted.
@@ -37,16 +39,18 @@ export function createStore(backend) {
   return {
     clearGame,
 
-    saveGame({ id = '', game, autoFlip = false, flipped = false, mode }) {
+    saveGame({
+      id = '', game, autoFlip = false, flipped = false, mode, clock = null,
+    }) {
       if (game.status().over || game.history().length === 0) {
         // Another tab may have saved a different game: leave that one alone.
         if (savedId() === id) clearGame();
         return false;
       }
       try {
-        backend.setItem(GAME_KEY, JSON.stringify(
-          { id, game: game.toJSON(), autoFlip, flipped, mode: cleanMode(mode) },
-        ));
+        backend.setItem(GAME_KEY, JSON.stringify({
+          id, game: game.toJSON(), autoFlip, flipped, mode: cleanMode(mode), clock: cleanClockState(clock),
+        }));
         return true;
       } catch {
         return false;
@@ -68,11 +72,34 @@ export function createStore(backend) {
           autoFlip: data.autoFlip === true,
           flipped: data.flipped === true,
           mode: cleanMode(data.mode),
+          clock: cleanClockState(data.clock),
         };
       } catch {
         clearGame();
         return null;
       }
+    },
+
+    // Writes only the time, and only for the game that is saved now.
+    saveClock(id, clock) {
+      try {
+        const data = JSON.parse(backend.getItem(GAME_KEY));
+        if (!data || data.id !== id) return;
+        backend.setItem(GAME_KEY, JSON.stringify({ ...data, clock: cleanClockState(clock) }));
+      } catch { /* the time is simply not kept */ }
+    },
+
+    // The clock picked last time, with the custom numbers.
+    loadTime() {
+      let saved = null;
+      try { saved = JSON.parse(backend.getItem(TIME_KEY)); } catch { /* use the standard */ }
+      return { choice: oneOf(saved?.choice, TIME_CHOICES), ...cleanCustom(saved) };
+    },
+
+    saveTime({ choice, minutes, increment }) {
+      try {
+        backend.setItem(TIME_KEY, JSON.stringify({ choice, minutes, increment }));
+      } catch { /* the choice is simply not remembered */ }
     },
 
     // Piece animation. Until the player chooses, the device setting decides.

@@ -24,6 +24,25 @@
 /* A light square behind each captured piece, so black still looks black. */
 .taken .piece { width: 28px; height: 28px; padding: 1px; border-radius: 6px; background: var(--square-light); object-fit: contain; }
 
+/* Captured pieces on the left, the clock on the right. */
+.player { display: flex; align-items: center; gap: 10px; }
+.player .taken { flex: 1; min-width: 0; }
+.clock {
+  min-width: 96px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--dim);
+  font: 600 22px/1.4 Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.clock[hidden] { display: none; }
+.clock.running { border-color: var(--gold); background: rgba(227, 187, 107, .18); color: var(--gold-light); }
+.clock.low { color: #ffb4a8; }
+.clock.low.running { border-color: #ff8a75; background: rgba(255, 110, 90, .18); }
+
 .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 .actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .actions .btn { padding: 8px 6px; }

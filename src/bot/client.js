@@ -4,7 +4,7 @@ import { chooseMove } from './choose.js';
 
 const defaultWorker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
 // Without a background worker the page does the thinking itself.
-const onPage = async (save, level) => chooseMove(Game.fromJSON(save), level);
+const onPage = async (save, level, clock) => chooseMove(Game.fromJSON(save), level, { clock });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export function createBotClient({
@@ -24,7 +24,9 @@ export function createBotClient({
   async function deliver(request, settle, value) {
     if (request.level !== 'hint') {
       // A reply that appears instantly is hard to follow.
-      const wait = minDelay - (performance.now() - request.started);
+      // Short of time, the computer does not wait to be polite.
+      const least = request.clock ? Math.min(minDelay, request.clock.left / 80) : minDelay;
+      const wait = least - (performance.now() - request.started);
       if (wait > 0) await pause(wait);
     }
     if (current !== request) return;
@@ -38,7 +40,8 @@ export function createBotClient({
     await sleep(0); // let the screen redraw, and allow a cancel
     if (current !== request) return;
     try {
-      await deliver(request, request.resolve, await fallback(request.save, request.level));
+      const answer = await fallback(request.save, request.level, request.clock);
+      await deliver(request, request.resolve, answer);
     } catch (error) {
       await deliver(request, request.reject, error);
     }
@@ -68,20 +71,25 @@ export function createBotClient({
   }
 
   return {
-    // Resolves with the answer for the newest request only.
-    think(save, level) {
+    // Resolves with the answer for the newest request only. `clock` is the
+    // computer's own time, { left, increment }, in a timed game.
+    think(save, level, clock) {
       if (destroyed) return new Promise(() => {});
       cancel();
       return new Promise((resolve, reject) => {
         lastId += 1;
-        current = { id: lastId, save, level, resolve, reject, started: performance.now() };
+        current = {
+          id: lastId, save, level, clock, resolve, reject, started: performance.now(),
+        };
         if (broken) {
           useFallback(current);
           return;
         }
         try {
           if (!worker) startWorker();
-          worker.postMessage({ id: lastId, save, level });
+          worker.postMessage({
+            id: lastId, save, level, clock,
+          });
         } catch {
           useFallback(current);
         }

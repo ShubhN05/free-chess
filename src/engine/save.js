@@ -40,7 +40,7 @@ export function readEnding(ending, game) {
   const claim = claimReason(game.repetitions(), game.position.halfmove);
   const isClaim = (reason === 'threefold' || reason === 'fifty') && isDraw && claim === reason;
   const valid =
-    (reason === 'resignation' && (isDraw || result === 'w' || result === 'b'))
+    ((reason === 'resignation' || reason === 'timeout') && (isDraw || result === 'w' || result === 'b'))
     || (reason === 'agreement' && isDraw)
     || isClaim;
   if (!valid) fail('unknown ending');

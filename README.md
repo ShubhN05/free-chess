@@ -14,6 +14,8 @@ computer can open one link and play, and learn.
 
 - **Play the computer** at Easy, Medium, Hard or Master, as White, Black or Random
 - **Play a friend** on the same phone or computer
+- Play **with or without a clock**: bullet, blitz, rapid, classical (90 minutes
+  and 30 seconds a move) or your own time
 - Tap or drag the pieces and see where each one can move
 - Watch pieces glide, knights jump and captured pieces break apart (you can
   switch this off)

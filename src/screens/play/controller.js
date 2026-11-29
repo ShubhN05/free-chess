@@ -7,7 +7,7 @@ const colorOfPiece = piece => (piece === piece.toUpperCase() ? 'w' : 'b');
 
 export function createPlayController({
   game, autoFlip = false, flipped = false, mode = { type: 'friend' }, bot = null,
-  onChange = () => {},
+  clock = null, onChange = () => {},
 }) {
   const vsComputer = mode.type === 'computer';
   const human = vsComputer ? mode.human : null;
@@ -26,6 +26,22 @@ export function createPlayController({
   const busy = () => destroyed || pending !== null;
   const computerTurn = () => vsComputer && game.position.turn !== human;
   const idle = () => !busy() && !over() && !computerTurn();
+
+  // Ends the game if a clock has run out. Everything waiting is dropped.
+  function flag() {
+    if (!clock || destroyed || over()) return false;
+    const fallen = clock.expired();
+    if (!fallen) return false;
+    clock.stop();
+    stopBot();
+    game.timeOut(fallen);
+    pending = null;
+    promoting = null;
+    selected = null;
+    choosing = false;
+    hint = null;
+    return true;
+  }
 
   function stopBot() {
     if (thinking || hinting) bot.cancel();
@@ -47,11 +63,15 @@ export function createPlayController({
     const request = {};
     thinking = request;
     const current = () => thinking === request && !destroyed;
-    bot.think(game.toJSON(), mode.level).then(
+    const left = clock
+      ? [{ left: clock.left(game.position.turn), increment: clock.increment }]
+      : [];
+    bot.think(game.toJSON(), mode.level, ...left).then(
       answer => {
         if (!current()) return;
         thinking = null;
-        play(answer);
+        // A reply that comes after the computer's time is gone does not count.
+        if (!flag()) play(answer);
         changed();
       },
       () => {
@@ -64,11 +84,15 @@ export function createPlayController({
   }
 
   function changed() {
+    if (over()) clock?.stop();
     think();
     onChange();
   }
 
   function moved() {
+    // Whoever has just moved is the side no longer to move.
+    clock?.press(game.position.turn === 'w' ? 'b' : 'w');
+    if (over()) clock?.stop();
     selected = null;
     hint = null;
     if (autoFlip && !vsComputer) flipped = false;
@@ -126,8 +150,10 @@ export function createPlayController({
     changed();
   }
 
-  // In a computer game only your own moves can be taken back.
+  // In a computer game only your own moves can be taken back. With a clock
+  // nothing can, as in a tournament.
   function canUndo() {
+    if (clock) return false;
     if (!vsComputer) return game.history().length > 0 || over();
     return game.status().reason === 'resignation'
       || game.history().some(move => colorOfPiece(move.piece) === human);
@@ -180,6 +206,7 @@ export function createPlayController({
         autoFlip,
         flipped,
         mode,
+        clock: clock ? { ...clock.state(), running: clock.running() } : null,
         thinking: thinking !== null,
         hinting: hinting !== null,
         hint,
@@ -190,6 +217,10 @@ export function createPlayController({
     canDrag: movable,
 
     tap(square) {
+      if (flag()) {
+        changed();
+        return;
+      }
       if (!idle()) return;
       if (selected !== null && reaches(square)) attempt(selected, square);
       else selected = square !== selected && movable(square) ? square : null;
@@ -204,6 +235,10 @@ export function createPlayController({
     },
 
     drop(from, to) {
+      if (flag()) {
+        changed();
+        return;
+      }
       if (!movable(from)) return;
       selected = from;
       if (to !== null && reaches(to)) attempt(from, to);
@@ -285,8 +320,27 @@ export function createPlayController({
       changed();
     },
 
+    // Called often while a clock runs. Says whether the game has just ended.
+    tick() {
+      if (!flag()) return false;
+      changed();
+      return true;
+    },
+
+    // The clock as it should be saved, or null.
+    clockState: () => clock?.state() ?? null,
+
+    // Takes the times another tab has saved for this game.
+    adoptClock(times) {
+      clock?.adopt(times);
+    },
+
     answer(value) {
       if (destroyed || !pending) return;
+      if (flag()) {
+        changed();
+        return;
+      }
       const question = pending;
       pending = null;
       selected = null;
@@ -298,10 +352,14 @@ export function createPlayController({
 
     destroy() {
       stopBot();
+      clock?.stop();
       destroyed = true;
     },
   };
 
+  // A restored game goes on from its saved time.
+  if (clock && game.history().length && !over()) clock.start(game.position.turn);
+  flag();
   think(); // a restored game may be waiting for the computer
   return controller;
 }
