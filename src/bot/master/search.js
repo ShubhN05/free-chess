@@ -547,8 +547,8 @@ export function createMaster({ bits = 20 } = {}) { // 2^20 places: about 16 MB
 
   return {
     // The same shape of answer as the other search: { move, score, depth }.
-    // `timeMs` is never passed; usually about half of it is used, more when the
-    // best move keeps changing. `thinkingAhead` is for use of the other
+    // `timeMs` is never passed; usually about two thirds of it is used, more when
+    // the best move keeps changing. `thinkingAhead` is for use of the other
     // player's time: it adds to what is remembered and forgets nothing.
     search(position, {
       timeMs = 3000, depth = 64, seen = new Set(), random = Math.random,
@@ -619,9 +619,9 @@ export function createMaster({ bits = 20 } = {}) { // 2^20 places: about 16 MB
         // A forced mate is found: looking further cannot help.
         if (Math.abs(score) > WON && d >= MATE - Math.abs(score)) break;
         if (root.length === 1) break;
-        let share = 0.5 * (steady >= 6 ? 0.65 : steady >= 3 ? 0.85 : steady === 0 ? 1.3 : 1);
+        let share = 0.65 * (steady >= 6 ? 0.65 : steady >= 3 ? 0.85 : steady === 0 ? 1.3 : 1);
         if (d >= 5 && fell > 30) share *= 1.35;
-        if (!thinkingAhead && now() - started > timeMs * Math.min(0.8, share)) break;
+        if (!thinkingAhead && now() - started > timeMs * Math.min(0.85, share)) break;
       }
       const uci = toUci(move);
       const answer = legalMoves(position).find(
