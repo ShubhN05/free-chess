@@ -79,3 +79,24 @@ test('the captures list holds every capture and queen promotion', () => {
     assert.deepEqual(noisy, expected, fen);
   }
 });
+
+// A board that knows it is not in check skips most of the legality work.
+test('move counts are the same when the board knows whether it is in check', () => {
+  const walk = (position, depth) => {
+    position.inCheck();
+    let total = 0;
+    for (const move of position.legal()) {
+      if (depth === 1) total += 1;
+      else {
+        position.make(move);
+        total += walk(position, depth - 1);
+        position.unmake();
+      }
+    }
+    return total;
+  };
+  for (const [name, fen, counts] of CASES) {
+    const depth = counts[3] < 500000 ? 4 : 3;
+    assert.equal(walk(fromEngine(parseFen(fen)), depth), counts[depth - 1], name);
+  }
+});

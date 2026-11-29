@@ -13,6 +13,7 @@ import { PACKED } from './tables.js';
 
 // Who attacks a square, one mark for each kind of piece.
 const BY_PAWN = 1;
+const TWICE = 128; // more than one piece attacks it
 const BY = [0, BY_PAWN, 2, 4, 8, 16, 32];
 const BY_MINOR = BY[KNIGHT] | BY[BISHOP];
 const ATTACK_UNITS = [0, 0, 2, 2, 3, 5]; // pressure on the squares round a king
@@ -30,7 +31,6 @@ const pieceCount = [0, 0];
 const pawnsOn = [new Int8Array(10), new Int8Array(10)]; // pawns per file, from 1
 const shade = [new Int8Array(2), new Int8Array(2)]; // pawns on light and dark squares
 const attacks = [new Uint8Array(64), new Uint8Array(64)];
-const twice = [new Uint8Array(64), new Uint8Array(64)];
 const ring = [new Uint8Array(64), new Uint8Array(64)]; // squares round each king
 const count = [new Int8Array(8), new Int8Array(8)];
 const pressure = [0, 0]; // pieces bearing on the enemy king
@@ -60,7 +60,6 @@ function gather(board) {
     pawnsOn[side].fill(0);
     shade[side].fill(0);
     attacks[side].fill(0);
-    twice[side].fill(0);
     count[side].fill(0);
     pawnCount[side] = 0;
     pieceCount[side] = 0;
@@ -85,8 +84,9 @@ function gather(board) {
 }
 
 function mark(side, square, by) {
-  if (attacks[side][square] !== 0) twice[side][square] = 1;
-  attacks[side][square] |= by;
+  const marks = attacks[side];
+  const before = marks[square];
+  marks[square] = before === 0 ? by : before | by | TWICE;
 }
 
 // The shape of the pawns, which depends on nothing but the pawns.
@@ -305,7 +305,7 @@ function threats(board, side) {
 
 // A square from which a check cannot simply be taken.
 const open = (side, enemy, square) => attacks[enemy][square] === 0
-  || (attacks[enemy][square] === BY[KING] && twice[side][square] === 1);
+  || ((attacks[enemy][square] & ~TWICE) === BY[KING] && (attacks[side][square] & TWICE) !== 0);
 
 // Danger to the enemy king from `side`.
 function attack(position, side) {
