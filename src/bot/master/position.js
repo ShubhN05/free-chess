@@ -82,6 +82,10 @@ export class Position {
     this.keys = new Int32Array(HISTORY * 2); // earlier positions, for repetition
     // Whether the side to move is in check, once asked: 0 no, 1 yes, -1 unasked.
     this.checks = new Int8Array(HISTORY + 1).fill(-1);
+    // What each move changed, for a judge that keeps up move by move: up to
+    // eight entries of (piece * 64 + square) * 2, plus 1 for a piece put down.
+    this.changes = new Int16Array((HISTORY + 1) * 8);
+    this.changed = new Uint8Array(HISTORY + 1);
   }
 
   toggle(piece, square) {
@@ -99,6 +103,11 @@ export class Position {
     this.eg += PIECE_EG[index];
     this.phase += PHASE[piece];
     if ((piece & 7) === KING) this.king[piece >> 3] = square;
+    if (this.ply > 0) this.note(index * 2 + 1);
+  }
+
+  note(entry) {
+    this.changes[this.ply * 8 + this.changed[this.ply]++] = entry;
   }
 
   remove(square) {
@@ -109,6 +118,7 @@ export class Position {
     this.mg -= PIECE_MG[index];
     this.eg -= PIECE_EG[index];
     this.phase -= PHASE[piece];
+    if (this.ply > 0) this.note(index * 2);
     return piece;
   }
 
@@ -249,6 +259,7 @@ export class Position {
     this.keys[this.ply * 2 + 1] = this.hi;
     this.ply += 1;
     this.checks[this.ply] = -1;
+    this.changed[this.ply] = 0;
   }
 
   // Makes the move. Returns false, changing nothing, if it leaves the king in check.

@@ -27,7 +27,8 @@ const MOST_CORRECTION = 80 * 256;
 const REDUCE = Array.from({ length: 64 }, (_, depth) => Int8Array.from({ length: 64 },
   (__, moves) => (depth && moves ? Math.floor(0.75 + (Math.log(depth) * Math.log(moves)) / 2.25) : 0)));
 
-export function createMaster({ bits = 20 } = {}) { // 2^20 places: about 16 MB
+// `judge` says how good a position is: { evaluate(position) }.
+export function createMaster({ bits = 20, judge: judging = { evaluate } } = {}) { // about 16 MB
   const size = 1 << bits;
   // The memory of positions: pairs of places, one kept for deep results.
   const locks = new Int32Array(size);
@@ -71,12 +72,13 @@ export function createMaster({ bits = 20 } = {}) { // 2^20 places: about 16 MB
     if (late && mayStop) throw TIME_UP;
   }
 
+  const weigh = () => judging.evaluate(board);
   // Kept inside what the memory can hold, even on a board filled by hand.
-  const judge = () => Math.max(-30000, Math.min(30000, evaluate(board)));
+  const judge = () => Math.max(-30000, Math.min(30000, weigh()));
 
   // A move-count draw is worth almost nothing, but not exactly zero: the side with
   // more on the board keeps it, in case the other side plays on instead of claiming.
-  const lean = () => Math.max(-9, Math.min(9, Math.trunc(evaluate(board) / 100))) || 0;
+  const lean = () => Math.max(-9, Math.min(9, Math.trunc(weigh() / 100))) || 0;
 
   // Mate scores are remembered as a distance from the position itself.
   const toStore = (score, ply) => (score > WON ? score + ply : score < -WON ? score - ply : score);
@@ -212,7 +214,7 @@ export function createMaster({ bits = 20 } = {}) { // 2^20 places: about 16 MB
     checkTime();
     if (barren()) return 0;
     // The first depth must finish, so when time is up it stops looking further.
-    if (ply >= MAX_PLY - 2 || (late && !mayStop)) return evaluate(board);
+    if (ply >= MAX_PLY - 2 || (late && !mayStop)) return weigh();
     const slot = probe();
     let first = 0;
     const trusted = board.halfmove < 80;
@@ -281,7 +283,7 @@ export function createMaster({ bits = 20 } = {}) { // 2^20 places: about 16 MB
     // A check is followed one move further, within reason.
     if (check && !skip && ply < rootDepth * 2) depth += 1;
     checkTime();
-    if (ply >= MAX_PLY - 2) return evaluate(board);
+    if (ply >= MAX_PLY - 2) return weigh();
     if (board.halfmove >= 4 && repeated()) return 0;
     if (barren()) return 0;
     let claim = -INFINITE;
