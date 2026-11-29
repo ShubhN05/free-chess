@@ -5,6 +5,7 @@ import { Game } from '../../src/engine/index.js';
 import { thinkAhead, chooseMove } from '../../src/bot/choose.js';
 import { createPonderer } from '../../src/bot/ponder.js';
 import { createMaster } from '../../src/bot/master/search.js';
+import { createEarlier } from '../../src/bot/master/earlier.js';
 import { seeded, run } from '../helpers.js';
 
 // A queue standing in for the browser's timer.
@@ -103,4 +104,18 @@ test('the background worker answers once, then answers the next question quickly
   assert.deepEqual(sent.map(m => m.id), [1, 2]);
   assert.ok(sent.every(m => m.answer?.type === 'move'));
   delete globalThis.self;
+});
+
+// Thinking ahead asks many short questions about the same long game.
+test('each earlier position is worked out only once', () => {
+  let worked = 0;
+  const earlier = createEarlier((key) => { worked += 1; return [key.length, worked]; }, 5);
+  const first = earlier(['a', 'bb', 'ccc']);
+  assert.deepEqual([...first], [[1, 1], [2, 2], [3, 3]]);
+  assert.deepEqual([...earlier(['a', 'bb', 'ccc', 'dddd'])], [[1, 1], [2, 2], [3, 3], [4, 4]]);
+  assert.equal(worked, 4);
+  // What it keeps stays small.
+  earlier(['eeeee', 'ffffff']);
+  earlier(['a']);
+  assert.equal(worked, 7);
 });

@@ -7,6 +7,7 @@ import {
 } from './position.js';
 import { evaluate } from './evaluate.js';
 import { see } from './see.js';
+import { createEarlier } from './earlier.js';
 import { MATE } from '../score.js';
 
 const INFINITE = MATE + 1;
@@ -59,6 +60,10 @@ export function createMaster({ bits = 20 } = {}) { // 2^20 places: about 16 MB
   let late = false; // the time is up
   let rootDepth = 1;
   let before = null; // positions the game has been in
+  const earlier = createEarlier((key) => {
+    const { lo, hi } = fromEngine(parseFen(key));
+    return [lo, hi];
+  });
 
   function checkTime() {
     nodes += 1;
@@ -554,10 +559,7 @@ export function createMaster({ bits = 20 } = {}) { // 2^20 places: about 16 MB
       deadline = started + timeMs;
       board = fromEngine(position);
       if (isDeadPosition(position) || legalMoves(position).length === 0) return null;
-      before = new Map([...seen].map((key) => {
-        const earlier = fromEngine(parseFen(key));
-        return [earlier.lo, earlier.hi];
-      }));
+      before = earlier(seen);
       nodes = 0;
       late = false;
       if (!thinkingAhead) {
