@@ -1,7 +1,5 @@
 // What the computer does on its turn: a move, or a draw claim.
-import {
-  parseFen, applyMove, positionKey, squareName,
-} from '../engine/index.js';
+import { squareName } from '../engine/index.js';
 import { search } from './search.js';
 import { evaluate } from './evaluate.js';
 import { sensible } from './blunder.js';
@@ -18,22 +16,12 @@ function answerOf(move) {
   return { type: 'move', move: answer };
 }
 
-// Every position this game has been in, so the search can see repetitions.
-function seenKeys(game) {
-  let position = parseFen(game.toJSON().start);
-  const keys = new Set([positionKey(position)]);
-  for (const move of game.history()) {
-    position = applyMove(position, move);
-    keys.add(positionKey(position));
-  }
-  return keys;
-}
-
 // Kept between moves: what it has worked out stays useful. Made when first needed.
 let master = null;
 
 function think(game, settings, random, now) {
-  const options = { ...settings, seen: seenKeys(game), random, now };
+  // Every position this game has been in, so the search can see repetitions.
+  const options = { ...settings, seen: game.positionKeys(), random, now };
   if (settings.engine !== 'master') return search(game.position, options);
   master ??= createMaster();
   return master.search(game.position, options);
@@ -46,7 +34,7 @@ export function thinkAhead(game, level, { timeMs = 100, random = Math.random, no
   if (game.status().over) return false;
   master ??= createMaster();
   master.search(game.position, {
-    timeMs, seen: seenKeys(game), random, now, thinkingAhead: true,
+    timeMs, seen: game.positionKeys(), random, now, thinkingAhead: true,
   });
   return true;
 }

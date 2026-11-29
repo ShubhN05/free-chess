@@ -35,8 +35,6 @@ export function createClock(state, now = () => Date.now()) {
       stored[colour] += increment * 1000;
       start(colour === 'w' ? 'b' : 'w');
     },
-    // The colour whose time is gone, or null.
-    expired: () => ['w', 'b'].find(colour => left(colour) <= 0) ?? null,
     state: () => ({
       minutes, increment, w: Math.round(left('w')), b: Math.round(left('b')),
     }),

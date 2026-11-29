@@ -1,6 +1,7 @@
 // The saved form of a game, and strict checks for reading it back.
 import { squareName } from './squares.js';
 import { claimReason } from './claims.js';
+import { canPossiblyMate } from './dead.js';
 
 const MOVE_TEXT = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 
@@ -39,8 +40,14 @@ export function readEnding(ending, game) {
   const isDraw = result === 'draw';
   const claim = claimReason(game.repetitions(), game.position.halfmove);
   const isClaim = (reason === 'threefold' || reason === 'fifty') && isDraw && claim === reason;
+  // On time a side wins only if it could checkmate; a draw needs one that could not.
+  const couldWin = colour => canPossiblyMate(game.position, colour);
+  const isTimeout = reason === 'timeout' && (isDraw
+    ? !couldWin('w') || !couldWin('b')
+    : (result === 'w' || result === 'b') && couldWin(result));
   const valid =
-    ((reason === 'resignation' || reason === 'timeout') && (isDraw || result === 'w' || result === 'b'))
+    (reason === 'resignation' && (isDraw || result === 'w' || result === 'b'))
+    || isTimeout
     || (reason === 'agreement' && isDraw)
     || isClaim;
   if (!valid) fail('unknown ending');

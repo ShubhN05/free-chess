@@ -34,6 +34,11 @@ export class Game {
     return this.#moves.slice();
   }
 
+  // Every position the game has been in, as keys.
+  positionKeys() {
+    return new Set(this.#keys);
+  }
+
   repetitions() {
     const current = this.#keys.at(-1);
     return this.#keys.filter(key => key === current).length;
