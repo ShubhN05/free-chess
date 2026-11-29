@@ -12,6 +12,7 @@ import { createStore } from '../../src/shared/storage.js';
 import { clockText, resultText } from '../../src/screens/play/view-model.js';
 import { chooseMove, timeFor } from '../../src/bot/choose.js';
 import { createBotClient } from '../../src/bot/client.js';
+import { createPonderer, aheadFor } from '../../src/bot/ponder.js';
 import words from '../../content/play.js';
 import { seeded, run } from '../helpers.js';
 
@@ -280,4 +281,20 @@ test('time on the clock is written plainly', () => {
 
 test('the README tells players about the clock', () => {
   assert.match(readFileSync('README.md', 'utf8'), /clock/i);
+});
+
+// Waiting for a turn of thinking ahead would come off the computer's own clock.
+test('with a clock the computer thinks ahead only in short turns, and not when nearly out', () => {
+  assert.deepEqual(aheadFor(undefined), { longestSlice: 250 });
+  assert.deepEqual(aheadFor({ left: 60000, increment: 0 }), { longestSlice: 50 });
+  assert.equal(aheadFor({ left: 14000, increment: 0 }), null);
+  assert.equal(aheadFor({ increment: 0 }), null);
+  const waiting = [];
+  const slices = [];
+  const ahead = createPonderer({
+    step: (game, ms) => { slices.push(ms); return true; }, wait: fn => waiting.push(fn), longest: 500,
+  });
+  ahead.start('x', { longestSlice: 50 });
+  while (waiting.length) waiting.shift()();
+  assert.ok(slices.length >= 8 && slices.every(ms => ms <= 50), slices.join());
 });
