@@ -42,6 +42,12 @@ export const RAYS = Array.from({ length: 64 }, (_, s) => DIRECTIONS.map(([df, dr
   for (let i = 1; at((s & 7) + df * i, (s >> 3) + dr * i) >= 0; i++) ray.push(at((s & 7) + df * i, (s >> 3) + dr * i));
   return Int8Array.from(ray);
 }));
+// Whether two squares share a rank, a file or a slanting line.
+const ALIGNED = Uint8Array.from({ length: 4096 }, (_, i) => {
+  const across = Math.abs((i & 7) - ((i >> 6) & 7));
+  const up = Math.abs(((i >> 3) & 7) - (i >> 9));
+  return across === 0 || up === 0 || across === up ? 1 : 0;
+});
 // The squares a pawn of each colour attacks.
 export const PAWN_HITS = [targets([[-1, 1], [1, 1]]), targets([[-1, -1], [1, -1]])];
 const FIRST_DIR = [0, 0, 0, 4, 0, 0, 0];
@@ -74,6 +80,8 @@ export class Position {
     this.ply = 0; // moves that can be taken back
     this.undo = new Int32Array(HISTORY * 12);
     this.keys = new Int32Array(HISTORY * 2); // earlier positions, for repetition
+    // Whether the side to move is in check, once asked: 0 no, 1 yes, -1 unasked.
+    this.checks = new Int8Array(HISTORY + 1).fill(-1);
   }
 
   toggle(piece, square) {
@@ -143,8 +151,12 @@ export class Position {
   }
 
   inCheck() {
+    const known = this.checks[this.ply];
+    if (known >= 0) return known === 1;
     const square = this.king[this.side];
-    return square >= 0 && this.attacked(square, this.side ^ 1);
+    const check = square >= 0 && this.attacked(square, this.side ^ 1);
+    this.checks[this.ply] = check ? 1 : 0;
+    return check;
   }
 
   // Writes the moves that follow how pieces move into `list`, from `start`.
@@ -236,6 +248,7 @@ export class Position {
     this.keys[this.ply * 2] = this.lo;
     this.keys[this.ply * 2 + 1] = this.hi;
     this.ply += 1;
+    this.checks[this.ply] = -1;
   }
 
   // Makes the move. Returns false, changing nothing, if it leaves the king in check.
@@ -245,6 +258,11 @@ export class Position {
     const flag = flagOf(move);
     const side = this.side;
     const victim = flag === EN_PASSANT ? to + (side ? 8 : -8) : to;
+    // Out of check, only the king, an en passant capture or a piece leaving a
+    // line to its king can expose it.
+    const king = this.king[side];
+    const risky = this.checks[this.ply] !== 0 || from === king || flag === EN_PASSANT
+      || (king >= 0 && ALIGNED[king * 64 + from] === 1);
     this.save(move, this.board[victim]);
     this.hashEp();
     this.hashRights();
@@ -267,7 +285,7 @@ export class Position {
     this.hashRights();
     this.side = side ^ 1;
     this.hashSide();
-    if (this.attacked(this.king[side], this.side)) {
+    if (risky && this.attacked(this.king[side], this.side)) {
       this.unmake();
       return false;
     }
