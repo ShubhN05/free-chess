@@ -37,8 +37,9 @@ computer can open one link and play, and learn.
   including castling, en passant, promotion and every kind of draw. Some very
   rare positions where nobody can win end a little later than in tournament play.
 - Easy is for new players, Medium for casual players, Hard is a real
-  challenge, and Master is our strongest: it looks much further ahead and knows
-  common openings. It is not a world-class chess engine.
+  challenge, and Master is our strongest: it looks much further ahead, knows
+  common openings and keeps thinking while you think. It learned how to judge a
+  position from its own games. It is not a world-class chess engine.
 - It works in a recent phone or computer browser.
 - Your games stay on your device. There are no accounts and no payments.
 

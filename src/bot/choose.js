@@ -39,6 +39,18 @@ function think(game, settings, random, now) {
   return master.search(game.position, options);
 }
 
+// Thinks about a position while the other player does, so that what is learned is
+// there for the next move. Says whether it is worth going on. Master only.
+export function thinkAhead(game, level, { timeMs = 100, random = Math.random, now } = {}) {
+  if (!Object.hasOwn(LEVELS, level) || LEVELS[level].engine !== 'master') return false;
+  if (game.status().over) return false;
+  master ??= createMaster();
+  master.search(game.position, {
+    timeMs, seen: seenKeys(game), random, now, thinkingAhead: true,
+  });
+  return true;
+}
+
 // Returns null if the game is over. Never changes the game.
 export function chooseMove(game, level, { random = Math.random, now, overrides = {} } = {}) {
   if (!Object.hasOwn(LEVELS, level)) throw new Error('Unknown level: ' + level);

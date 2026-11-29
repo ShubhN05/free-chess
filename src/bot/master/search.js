@@ -1,12 +1,13 @@
 // The Master level's search: alpha-beta, one depth after another, with a memory
-// of positions, a look at captures at the end, and several ways of spending less
-// time on moves that cannot matter.
+// of positions, a look at captures at the end, a memory of which moves have
+// worked, and many ways of spending less time on moves that cannot matter.
 import { isDeadPosition, legalMoves, parseFen, squareName } from '../../engine/index.js';
 import {
   fromEngine, toUci, fromOf, toOf, flagOf, promotionOf, EN_PASSANT, PAWN, KING, QUEEN, MOVES,
 } from './position.js';
 import { evaluate } from './evaluate.js';
 import { see } from './see.js';
+import { createEarlier } from './earlier.js';
 import { MATE } from '../score.js';
 
 const INFINITE = MATE + 1;
@@ -15,27 +16,41 @@ const MAX_PLY = 96;
 const EXACT = 1;
 const LOWER = 2;
 const UPPER = 3;
+const NO_EVAL = 32767;
 const WORTH = [0, 100, 325, 335, 500, 975, 0];
 const TIME_UP = Symbol('time up');
+const LIMIT = 16384; // no move's record goes beyond this
+const CORRECTIONS = 1 << 14;
+const MOST_CORRECTION = 80 * 256;
 
-// How much less deeply a late quiet move is looked at.
+// How much less deeply a late move is looked at.
 const REDUCE = Array.from({ length: 64 }, (_, depth) => Int8Array.from({ length: 64 },
-  (__, moves) => (depth && moves ? Math.floor(0.8 + (Math.log(depth) * Math.log(moves)) / 2.35) : 0)));
+  (__, moves) => (depth && moves ? Math.floor(0.75 + (Math.log(depth) * Math.log(moves)) / 2.25) : 0)));
 
-export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
+export function createMaster({ bits = 20 } = {}) { // 2^20 places: about 16 MB
   const size = 1 << bits;
+  // The memory of positions: pairs of places, one kept for deep results.
   const locks = new Int32Array(size);
   const moves = new Int32Array(size);
   const scores = new Int32Array(size);
+  const judged = new Int16Array(size);
   const depths = new Int8Array(size);
-  const bounds = new Uint8Array(size);
+  const bounds = new Uint8Array(size); // 0: empty
+  const ages = new Uint8Array(size);
+  let generation = 0;
 
   const list = new Int32Array(MAX_PLY * MOVES);
   const rank = new Int32Array(MAX_PLY * MOVES);
   const killers = new Int32Array(MAX_PLY * 2);
-  const history = new Int32Array(2 * 4096);
+  const history = new Int16Array(2 * 4096); // by side, from and to
+  const taking = new Int16Array(16 * 64 * 8); // captures: piece, square, victim
+  // How well a move has followed the move one and two places back.
+  const after = [new Int16Array(1024 * 1024), new Int16Array(1024 * 1024)];
+  const played = new Int16Array(MAX_PLY); // piece and square of each move on the way here
+  const correction = new Int32Array(2 * CORRECTIONS); // by side and pawns
   const evals = new Int32Array(MAX_PLY + 2);
   const quiets = Array.from({ length: MAX_PLY }, () => new Int32Array(64));
+  const takes = Array.from({ length: MAX_PLY }, () => new Int32Array(32));
 
   let board = null;
   let nodes = 0;
@@ -45,12 +60,19 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
   let late = false; // the time is up
   let rootDepth = 1;
   let before = null; // positions the game has been in
+  const earlier = createEarlier((key) => {
+    const { lo, hi } = fromEngine(parseFen(key));
+    return [lo, hi];
+  });
 
   function checkTime() {
     nodes += 1;
     if ((nodes & 255) === 0 && now() >= deadline) late = true;
     if (late && mayStop) throw TIME_UP;
   }
+
+  // Kept inside what the memory can hold, even on a board filled by hand.
+  const judge = () => Math.max(-30000, Math.min(30000, evaluate(board)));
 
   // A move-count draw is worth almost nothing, but not exactly zero: the side with
   // more on the board keeps it, in case the other side plays on instead of claiming.
@@ -60,16 +82,31 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
   const toStore = (score, ply) => (score > WON ? score + ply : score < -WON ? score - ply : score);
   const fromStore = (score, ply) => (score > WON ? score - ply : score < -WON ? score + ply : score);
 
-  function remember(depth, score, bound, move, ply) {
-    const slot = board.lo & (size - 1);
-    const same = locks[slot] === board.hi;
-    // A deeper result about the same position is worth more than a shallower one.
-    if (same && depths[slot] > depth + 2 && bound !== EXACT) return;
+  // Where this position is remembered, or -1.
+  function probe() {
+    const first = board.lo & (size - 2);
+    if (bounds[first] && locks[first] === board.hi) return first;
+    if (bounds[first + 1] && locks[first + 1] === board.hi) return first + 1;
+    return -1;
+  }
+
+  function remember(depth, score, bound, move, ply, value) {
+    let slot = probe();
+    const same = slot >= 0;
+    if (!same) {
+      slot = board.lo & (size - 2);
+      // The first place of a pair keeps the deepest result of this turn.
+      if (bounds[slot] && ages[slot] === generation && depths[slot] > depth) slot += 1;
+    } else if (depths[slot] > depth + 2 && bound !== EXACT && ages[slot] === generation) {
+      return; // a deeper result about the same position is worth more
+    }
     if (!same || move) moves[slot] = move;
     locks[slot] = board.hi;
     scores[slot] = toStore(score, ply);
+    judged[slot] = value;
     depths[slot] = depth;
     bounds[slot] = bound;
+    ages[slot] = generation;
   }
 
   // Seen before, in the game or on the way here: taken as a draw.
@@ -83,7 +120,18 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
   }
 
   // Only kings, or a king and one knight or bishop: nobody can mate.
-  const barren = () => board.phase <= 1 && !board.board.some(p => (p & 7) === PAWN);
+  const barren = () => board.phase <= 1 && board.pawnLo === 0;
+
+  // Whether the side to move has more than king and pawns.
+  function pieces() {
+    const { side } = board;
+    const squares = board.board;
+    for (let s = 0; s < 64; s++) {
+      const piece = squares[s];
+      if (piece && piece >> 3 === side && (piece & 7) !== PAWN && (piece & 7) !== KING) return true;
+    }
+    return false;
+  }
 
   function hasMove(ply) {
     const start = ply * MOVES;
@@ -101,23 +149,36 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
     return board.board[toOf(move)] !== 0 || flagOf(move) === EN_PASSANT;
   }
 
+  const victimOf = move => (flagOf(move) === EN_PASSANT ? PAWN : board.board[toOf(move)] & 7);
+  const pieceTo = move => board.board[fromOf(move)] * 64 + toOf(move);
+  const takingAt = move => pieceTo(move) * 8 + victimOf(move);
+
+  // What is remembered about a quiet move here.
+  function record(move, ply) {
+    const at = pieceTo(move);
+    let value = history[board.side * 4096 + (move & 4095)];
+    if (ply >= 1 && played[ply - 1] >= 0) value += after[0][played[ply - 1] * 1024 + at];
+    if (ply >= 2 && played[ply - 2] >= 0) value += after[1][played[ply - 2] * 1024 + at];
+    return value;
+  }
+
   // Gives each move a mark; the likely best are tried first.
   function mark(start, end, first, ply) {
-    const side = board.side;
     for (let i = start; i < end; i++) {
       const move = list[i];
       let value;
       if (move === first) value = 2_000_000_000;
       else if (isCapture(move) || promotionOf(move)) {
-        const victim = flagOf(move) === EN_PASSANT ? PAWN : board.board[toOf(move)] & 7;
+        const victim = victimOf(move);
         const attacker = board.board[fromOf(move)] & 7;
-        const order = WORTH[victim] * 16 - attacker + (promotionOf(move) === QUEEN ? 15000 : 0);
+        const order = WORTH[victim] * 16 - attacker + (promotionOf(move) === QUEEN ? 15000 : 0)
+          + (taking[takingAt(move)] >> 4);
         const losing = (!promotionOf(move) && WORTH[attacker] > WORTH[victim] && see(board, move) < 0)
           || (promotionOf(move) && promotionOf(move) !== QUEEN);
         value = losing ? -1_000_000_000 + order : 1_000_000_000 + order;
       } else if (move === killers[ply * 2]) value = 900_000_000;
       else if (move === killers[ply * 2 + 1]) value = 800_000_000;
-      else value = history[side * 4096 + (move & 4095)];
+      else value = record(move, ply);
       rank[i] = value;
     }
   }
@@ -135,17 +196,29 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
     return move;
   }
 
+  // Judging, nudged by what searching has shown about positions with these pawns.
+  const correctionAt = () => board.side * CORRECTIONS + (board.pawnLo & (CORRECTIONS - 1));
+  const corrected = value => Math.max(1 - WON, Math.min(WON - 1, value + (correction[correctionAt()] >> 8)));
+
+  function learnCorrection(depth, difference) {
+    const at = correctionAt();
+    const weight = Math.min(16, depth + 1);
+    const wanted = Math.max(-MOST_CORRECTION, Math.min(MOST_CORRECTION, difference * 256));
+    correction[at] = ((correction[at] * (256 - weight) + wanted * weight) / 256) | 0;
+  }
+
   // Captures and promotions are followed until the position is calm.
   function calm(alpha, beta, ply) {
     checkTime();
     if (barren()) return 0;
     // The first depth must finish, so when time is up it stops looking further.
     if (ply >= MAX_PLY - 2 || (late && !mayStop)) return evaluate(board);
-    const slot = board.lo & (size - 1);
+    const slot = probe();
     let first = 0;
-    if (locks[slot] === board.hi) {
+    const trusted = board.halfmove < 80;
+    if (slot >= 0) {
       first = moves[slot];
-      if (board.halfmove < 80) {
+      if (trusted) {
         const score = fromStore(scores[slot], ply);
         const bound = bounds[slot];
         if (bound === EXACT || (bound === LOWER && score >= beta) || (bound === UPPER && score <= alpha)) return score;
@@ -153,10 +226,15 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
     }
     const check = board.inCheck();
     let best = -INFINITE;
+    let raw = NO_EVAL;
     let stand = 0;
     if (!check) {
-      stand = evaluate(board);
-      if (stand >= beta) return stand;
+      raw = slot >= 0 && judged[slot] !== NO_EVAL ? judged[slot] : judge();
+      stand = corrected(raw);
+      if (stand >= beta) {
+        if (slot < 0 && trusted) remember(0, stand, LOWER, 0, ply, raw);
+        return stand;
+      }
       best = stand;
       if (stand > alpha) alpha = stand;
     }
@@ -169,12 +247,13 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
     for (let i = start; i < end; i++) {
       const move = pick(i, end);
       if (!check) {
-        const victim = flagOf(move) === EN_PASSANT ? PAWN : board.board[toOf(move)] & 7;
         // Even winning the piece for nothing would not be enough.
-        if (!promotionOf(move) && stand + WORTH[victim] + 180 <= alpha) continue;
+        if (!promotionOf(move) && stand + WORTH[victimOf(move)] + 180 <= alpha) continue;
         if (rank[i] < 0 && move !== first) continue; // a capture that loses material
-      }
+      } else if (best > -WON && !isCapture(move) && tried > 2) continue;
+      const at = pieceTo(move);
       if (!board.make(move)) continue;
+      played[ply] = at;
       tried += 1;
       const score = -calm(-beta, -alpha, ply + 1);
       board.unmake();
@@ -188,16 +267,19 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
       }
     }
     if (check && !tried) return ply - MATE;
-    if (board.halfmove < 80) {
-      remember(0, best, best >= beta ? LOWER : best > floor ? EXACT : UPPER, choice, ply);
+    if (trusted) {
+      remember(0, best, best >= beta ? LOWER : best > floor ? EXACT : UPPER, choice, ply, raw);
     }
     return best;
   }
 
-  function look(depth, alpha, beta, ply, mayPass) {
+  // How good the position is, looking `depth` moves ahead. `cut` marks places
+  // where one good reply is expected; `skip` leaves one move out, to find out
+  // whether it is the only good one.
+  function look(depth, alpha, beta, ply, mayPass, cut, skip = 0) {
     const check = board.inCheck();
     // A check is followed one move further, within reason.
-    if (check && ply < rootDepth * 2) depth += 1;
+    if (check && !skip && ply < rootDepth * 2) depth += 1;
     checkTime();
     if (ply >= MAX_PLY - 2) return evaluate(board);
     if (board.halfmove >= 4 && repeated()) return 0;
@@ -219,84 +301,158 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
 
     const full = beta - alpha > 1; // part of the main line
     const trusted = board.halfmove < 80;
-    const slot = board.lo & (size - 1);
+    const slot = probe();
     let first = 0;
-    if (locks[slot] === board.hi) {
+    let known = 0; // what the memory says, with how far and how surely
+    let knownDepth = -1;
+    let knownBound = 0;
+    if (slot >= 0) {
       first = moves[slot];
-      if (!full && trusted && depths[slot] >= depth) {
-        const score = fromStore(scores[slot], ply);
-        const bound = bounds[slot];
-        if (bound === EXACT || (bound === LOWER && score >= beta) || (bound === UPPER && score <= alpha)) return score;
-      }
+      known = fromStore(scores[slot], ply);
+      knownDepth = depths[slot];
+      knownBound = bounds[slot];
+      if (!full && !skip && trusted && knownDepth >= depth
+        && (knownBound === EXACT || (knownBound === LOWER && known >= beta)
+          || (knownBound === UPPER && known <= alpha))) return known;
     }
 
-    const value = check ? -INFINITE : evaluate(board);
-    evals[ply] = value;
+    let raw = NO_EVAL;
+    let value = -INFINITE;
+    if (!check) {
+      raw = slot >= 0 && judged[slot] !== NO_EVAL ? judged[slot] : judge();
+      value = corrected(raw);
+    }
+    evals[ply] = check ? (ply >= 2 ? evals[ply - 2] : -INFINITE) : value;
     const improving = !check && (ply < 2 || value > evals[ply - 2]);
+    // A remembered score is a better guess than judging alone.
+    const guess = slot >= 0 && !check && Math.abs(known) < WON
+      && (knownBound === EXACT || (knownBound === LOWER && known > value)
+        || (knownBound === UPPER && known < value)) ? known : value;
+    killers[(ply + 2) * 2] = 0;
+    killers[(ply + 2) * 2 + 1] = 0;
 
-    if (!full && !check && Math.abs(beta) < WON) {
+    if (!full && !check && !skip && Math.abs(beta) < WON) {
       // So far ahead that a few moves will not lose it all.
-      if (depth <= 7 && value - 80 * (depth - (improving ? 1 : 0)) >= beta) return value;
+      if (depth <= 8 && guess - 75 * (depth - (improving ? 1 : 0)) >= beta) return (guess + beta) >> 1;
       // If doing nothing is already too good, a real move will be as well.
       // Not when only pawns are left: there, having to move can be the problem.
-      if (mayPass && depth >= 3 && value >= beta && pieces()) {
-        const less = 3 + (depth >> 2) + Math.min(2, ((value - beta) / 200) | 0);
+      if (mayPass && depth >= 3 && guess >= beta && value >= beta - 20 * depth && pieces()) {
+        const less = 3 + (depth / 3 | 0) + Math.min(3, ((guess - beta) / 180) | 0);
+        played[ply] = -1;
         board.makeNull();
-        const score = -look(depth - 1 - less, -beta, -beta + 1, ply + 1, false);
+        const score = -look(depth - 1 - less, -beta, -beta + 1, ply + 1, false, !cut);
         board.unmakeNull();
         if (score >= beta) return score >= WON ? beta : score;
       }
+      // A capture that is far too good at a shallow look settles it.
+      const need = beta + 180;
+      if (depth >= 5 && !(knownDepth >= depth - 3 && known < need)) {
+        const start = ply * MOVES;
+        const end = board.generate(list, start, true);
+        mark(start, end, first, ply);
+        for (let i = start; i < end; i++) {
+          const move = pick(i, end);
+          if (see(board, move) < need - value) continue;
+          const at = pieceTo(move);
+          if (!board.make(move)) continue;
+          played[ply] = at;
+          let score = -calm(-need, -need + 1, ply + 1);
+          if (score >= need) score = -look(depth - 4, -need, -need + 1, ply + 1, true, !cut);
+          board.unmake();
+          if (score >= need) {
+            if (trusted) remember(depth - 3, score, LOWER, move, ply, raw);
+            return score;
+          }
+        }
+      }
     }
     // Nothing is known about this position yet: a shallower look will teach us.
-    if (depth >= 4 && !first) depth -= 1;
+    if (depth >= 4 && !first && !skip) depth -= 1;
+
+    // Is the remembered move the only good one? Then it is looked at further.
+    let longer = 0;
+    if (depth >= 7 && !skip && first && ply < rootDepth * 2 && knownDepth >= depth - 3
+      && knownBound !== UPPER && Math.abs(known) < WON) {
+      const bar = known - 2 * depth;
+      const score = look((depth - 1) >> 1, bar - 1, bar, ply, false, cut, first);
+      if (score < bar) {
+        longer = !full && score < bar - 24 && ply < rootDepth ? 2 : 1;
+      } else if (bar >= beta) {
+        return bar; // several moves are good enough
+      } else if (known >= beta) {
+        longer = -1;
+      }
+      evals[ply] = check ? evals[ply] : value;
+    }
 
     const side = board.side;
     const start = ply * MOVES;
     const end = board.generate(list, start);
     mark(start, end, first, ply);
+    const quietFirst = first !== 0 && isCapture(first);
     let best = claim;
     let choice = 0;
     let tried = 0;
     let quietCount = 0;
+    let takeCount = 0;
     const floor = alpha;
     for (let i = start; i < end; i++) {
       const move = pick(i, end);
+      if (move === skip) continue;
       const capture = isCapture(move);
       const quiet = !capture && !promotionOf(move);
       const order = rank[i];
+      const past = quiet ? record(move, ply) : 0;
       // Moves that lose material are skipped near the end of a line.
-      if (!full && !check && capture && order < 0 && depth <= 5 && tried && best > -WON
+      if (!full && !check && capture && order < 0 && depth <= 6 && tried && best > -WON
         && see(board, move) < -90 * depth) continue;
+      const at = pieceTo(move);
+      const takenAt = capture ? takingAt(move) : -1;
       if (!board.make(move)) continue;
       const gives = board.inCheck();
       if (!full && !check && !gives && quiet && tried && best > -WON) {
-        // Late quiet moves, and quiet moves that cannot catch up, are skipped.
-        if ((depth <= 5 && quietCount >= 3 + depth * depth * (improving ? 1 : 0.6))
-          || (depth <= 6 && value + 110 + 100 * depth <= alpha)) {
+        // Late quiet moves, moves that have often failed, and moves that cannot
+        // catch up are skipped.
+        const nearly = Math.max(0, depth - 1 - REDUCE[Math.min(63, depth)][Math.min(63, tried)]);
+        if ((depth <= 8 && quietCount >= (3 + depth * depth) * (improving ? 1 : 0.55))
+          || (depth <= 4 && past < -3500 * depth)
+          || (nearly <= 6 && value + 110 + 90 * nearly <= alpha)) {
           board.unmake();
           continue;
         }
+        if (nearly <= 6) {
+          // Or that simply put a piece where it is lost.
+          board.unmake();
+          if (see(board, move) < -30 - 20 * nearly * nearly) continue;
+          board.make(move);
+        }
       }
+      played[ply] = at;
       tried += 1;
-      if (quiet && quietCount < 64) quiets[ply][quietCount++] = move;
+      if (quiet) {
+        if (quietCount < 64) quiets[ply][quietCount++] = move;
+      } else if (capture && takeCount < 32) takes[ply][takeCount++] = takenAt;
+      const next = depth - 1 + (move === first ? longer : 0);
       let score;
       if (tried === 1) {
-        score = -look(depth - 1, -beta, -alpha, ply + 1, true);
+        score = -look(next, -beta, -alpha, ply + 1, true, full ? false : !cut);
       } else {
         let less = 0;
-        if (depth >= 3 && tried > 2 && (quiet || order < 0)) {
+        if (depth >= 3 && tried > (full ? 3 : 1) && (quiet || order < 0)) {
           less = REDUCE[Math.min(63, depth)][Math.min(63, tried)];
           if (full) less -= 1;
+          if (cut) less += 1;
           if (gives || check) less -= 1;
           if (order >= 800_000_000 && quiet) less -= 1;
           if (!improving) less += 1;
-          if (quiet) less -= Math.max(-2, Math.min(2, (history[side * 4096 + (move & 4095)] / 6000) | 0));
+          if (quiet && quietFirst) less += 1;
+          if (quiet) less -= Math.max(-2, Math.min(2, (past / 12000) | 0));
           less = Math.max(0, Math.min(depth - 2, less));
         }
         // First only asked: "are you better than the best so far?"
-        score = -look(depth - 1 - less, -alpha - 1, -alpha, ply + 1, true);
-        if (score > alpha && less) score = -look(depth - 1, -alpha - 1, -alpha, ply + 1, true);
-        if (score > alpha && score < beta) score = -look(depth - 1, -beta, -alpha, ply + 1, true);
+        score = -look(next - less, -alpha - 1, -alpha, ply + 1, true, true);
+        if (score > alpha && less) score = -look(next, -alpha - 1, -alpha, ply + 1, true, !cut);
+        if (score > alpha && score < beta) score = -look(next, -beta, -alpha, ply + 1, true, false);
       }
       board.unmake();
       if (score > best) {
@@ -305,38 +461,51 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
           alpha = score;
           choice = move;
           if (score >= beta) {
-            if (quiet) reward(move, depth, ply, side, quietCount);
+            reward(move, depth, ply, side, quietCount, takeCount);
             break;
           }
         }
       }
     }
-    if (!tried) return check ? ply - MATE : 0;
-    if (trusted) {
-      remember(depth, best, best >= beta ? LOWER : best > floor ? EXACT : UPPER, choice, ply);
+    if (!tried) return skip ? alpha : check ? ply - MATE : 0;
+    const bound = best >= beta ? LOWER : best > floor ? EXACT : UPPER;
+    if (!skip) {
+      if (!check && (!choice || (!isCapture(choice) && !promotionOf(choice))) && Math.abs(best) < WON
+        && !(bound === LOWER && best <= value) && !(bound === UPPER && best >= value)) {
+        learnCorrection(depth, best - raw);
+      }
+      if (trusted) remember(depth, best, bound, choice, ply, raw);
     }
     return best;
   }
 
-  // Whether the side to move has more than king and pawns.
-  function pieces() {
-    const { side } = board;
-    return board.board.some(p => p && p >> 3 === side && (p & 7) !== PAWN && (p & 7) !== KING);
+  // Raises or lowers a record, never past the limit.
+  function nudge(table, at, change) {
+    table[at] += change - ((table[at] * Math.abs(change)) / LIMIT | 0);
   }
 
-  // A quiet move that was too good is tried earlier next time; the ones tried
+  // The move that was too good is tried earlier next time; the ones tried
   // before it, later.
-  function reward(move, depth, ply, side, quietCount) {
-    if (killers[ply * 2] !== move) {
-      killers[ply * 2 + 1] = killers[ply * 2];
-      killers[ply * 2] = move;
+  function reward(best, depth, ply, side, quietCount, takeCount) {
+    const bonus = Math.min(1800, depth * depth * 10 + 20 * depth);
+    const quiet = !isCapture(best) && !promotionOf(best);
+    if (quiet) {
+      if (killers[ply * 2] !== best) {
+        killers[ply * 2 + 1] = killers[ply * 2];
+        killers[ply * 2] = best;
+      }
+      for (let i = 0; i < quietCount; i++) {
+        const move = quiets[ply][i];
+        const change = move === best ? bonus : -bonus;
+        const at = pieceTo(move);
+        nudge(history, side * 4096 + (move & 4095), change);
+        if (ply >= 1 && played[ply - 1] >= 0) nudge(after[0], played[ply - 1] * 1024 + at, change);
+        if (ply >= 2 && played[ply - 2] >= 0) nudge(after[1], played[ply - 2] * 1024 + at, change);
+      }
     }
-    const bonus = Math.min(1600, depth * depth * 8);
-    for (let i = 0; i < quietCount; i++) {
-      const other = quiets[ply][i];
-      const change = other === move ? bonus : -bonus;
-      const at = side * 4096 + (other & 4095);
-      history[at] += change - ((history[at] * Math.abs(change)) / 16384 | 0);
+    const taken = !quiet && isCapture(best) ? takingAt(best) : -1;
+    for (let i = 0; i < takeCount; i++) {
+      nudge(taking, takes[ply][i], takes[ply][i] === taken ? bonus : -bonus);
     }
   }
 
@@ -345,13 +514,19 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
     let best = -INFINITE;
     for (let i = 0; i < root.length; i++) {
       const move = root[i];
+      const quiet = !isCapture(move) && !promotionOf(move);
+      played[0] = pieceTo(move);
       board.make(move);
       let score;
-      if (i === 0) score = -look(depth - 1, -beta, -alpha, 1, true);
+      if (i === 0) score = -look(depth - 1, -beta, -alpha, 1, true, false);
       else {
-        const less = depth >= 4 && i >= 4 && !isCaptureBefore(move) && !board.inCheck() ? 1 : 0;
-        score = -look(depth - 1 - less, -alpha - 1, -alpha, 1, true);
-        if (score > alpha) score = -look(depth - 1, -beta, -alpha, 1, true);
+        let less = 0;
+        if (depth >= 3 && i >= 3 && quiet && !board.inCheck()) {
+          less = Math.max(0, Math.min(depth - 2, REDUCE[Math.min(63, depth)][Math.min(63, i)] - 1));
+        }
+        score = -look(depth - 1 - less, -alpha - 1, -alpha, 1, true, true);
+        if (score > alpha && less) score = -look(depth - 1, -alpha - 1, -alpha, 1, true, true);
+        if (score > alpha && score < beta) score = -look(depth - 1, -beta, -alpha, 1, true, false);
       }
       board.unmake();
       if (score > best) best = score;
@@ -365,30 +540,33 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
     return best;
   }
 
-  // For a move already made: was it a capture or promotion?
-  function isCaptureBefore(move) {
-    return board.undo[(board.ply - 1) * 12 + 1] !== 0 || promotionOf(move) !== 0;
+  function toFront(root, move) {
+    root.splice(root.indexOf(move), 1);
+    root.unshift(move);
   }
 
   return {
     // The same shape of answer as the other search: { move, score, depth }.
+    // `timeMs` is never passed; usually about two thirds of it is used, more when
+    // the best move keeps changing. `thinkingAhead` is for use of the other
+    // player's time: it adds to what is remembered and forgets nothing.
     search(position, {
       timeMs = 3000, depth = 64, seen = new Set(), random = Math.random,
-      now: clock = () => performance.now(),
+      now: clock = () => performance.now(), thinkingAhead = false,
     } = {}) {
       now = clock;
       const started = now();
       deadline = started + timeMs;
       board = fromEngine(position);
       if (isDeadPosition(position) || legalMoves(position).length === 0) return null;
-      before = new Map([...seen].map((key) => {
-        const earlier = fromEngine(parseFen(key));
-        return [earlier.lo, earlier.hi];
-      }));
+      before = earlier(seen);
       nodes = 0;
       late = false;
-      killers.fill(0);
-      for (let i = 0; i < history.length; i++) history[i] >>= 2;
+      if (!thinkingAhead) {
+        generation = (generation + 1) & 255;
+        killers.fill(0);
+        for (let i = 0; i < history.length; i++) history[i] >>= 1;
+      }
 
       const root = board.legal();
       for (let i = root.length - 1; i > 0; i--) {
@@ -397,15 +575,18 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
       }
       // Captures first on the very first look.
       root.sort((a, b) => Number(isCapture(b)) - Number(isCapture(a)));
+      const slot = probe();
+      if (slot >= 0 && root.includes(moves[slot])) toFront(root, moves[slot]);
 
       let move = root[0];
       let score = 0;
       let reached = 0;
+      let steady = 0; // depths in a row with the same best move
       for (let d = 1; d <= Math.min(depth, MAX_PLY - 4); d++) {
         mayStop = d > 1;
         rootDepth = d;
         const progress = { move: 0, score: 0 };
-        let band = d >= 5 ? 28 : INFINITE;
+        let band = d >= 5 ? 20 : INFINITE;
         let alpha = Math.max(-INFINITE, score - band);
         let beta = Math.min(INFINITE, score + band);
         try {
@@ -414,13 +595,13 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
           for (;;) {
             const found = atRoot(root, d, alpha, beta, progress);
             if (found <= alpha && alpha > -INFINITE) {
-              band *= 3;
+              band *= 2;
+              beta = (alpha + beta) >> 1;
               alpha = band > 900 ? -INFINITE : found - band;
             } else if (found >= beta && beta < INFINITE) {
-              band *= 3;
+              band *= 2;
               beta = band > 900 ? INFINITE : found + band;
-              root.splice(root.indexOf(progress.move), 1);
-              root.unshift(progress.move);
+              toFront(root, progress.move);
             } else break;
           }
         } catch (error) {
@@ -430,13 +611,17 @@ export function createMaster({ bits = 19 } = {}) { // 2^19 places: about 7 MB
           if (progress.move) ({ move, score } = progress);
           break;
         }
+        const fell = score - progress.score;
+        steady = progress.move === move ? steady + 1 : 0;
         ({ move, score } = progress);
         reached = d;
-        root.splice(root.indexOf(move), 1);
-        root.unshift(move);
+        toFront(root, move);
         // A forced mate is found: looking further cannot help.
         if (Math.abs(score) > WON && d >= MATE - Math.abs(score)) break;
-        if (now() - started > timeMs * 0.55 || root.length === 1) break;
+        if (root.length === 1) break;
+        let share = 0.65 * (steady >= 6 ? 0.65 : steady >= 3 ? 0.85 : steady === 0 ? 1.3 : 1);
+        if (d >= 5 && fell > 30) share *= 1.35;
+        if (!thinkingAhead && now() - started > timeMs * Math.min(0.85, share)) break;
       }
       const uci = toUci(move);
       const answer = legalMoves(position).find(
