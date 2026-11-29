@@ -30,11 +30,12 @@ export function createPlayController({
   // Ends the game if a clock has run out. Everything waiting is dropped.
   function flag() {
     if (!clock || destroyed || over()) return false;
-    const fallen = clock.expired();
-    if (!fallen) return false;
+    // Only the side to move can run out: its clock is the one that runs.
+    const { turn } = game.position;
+    if (clock.left(turn) > 0) return false;
     clock.stop();
     stopBot();
-    game.timeOut(fallen);
+    game.timeOut(turn);
     pending = null;
     promoting = null;
     selected = null;
@@ -72,6 +73,8 @@ export function createPlayController({
         thinking = null;
         // A reply that comes after the computer's time is gone does not count.
         if (!flag()) play(answer);
+        // If that ended the game, a question still waiting no longer matters.
+        if (over()) pending = null;
         changed();
       },
       () => {
@@ -142,7 +145,9 @@ export function createPlayController({
   const reaches = square => targets().some(target => target.square === square);
 
   function ask(question) {
-    stopBot();
+    // With a clock running, the computer goes on thinking while a question waits.
+    if (clock) stopHint();
+    else stopBot();
     hint = null;
     selected = null;
     choosing = false;

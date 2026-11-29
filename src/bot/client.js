@@ -9,22 +9,32 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export function createBotClient({
   createWorker = defaultWorker, fallback = onPage, pause = sleep, minDelay = 500,
+  hidden = () => globalThis.document?.visibilityState === 'hidden',
 } = {}) {
-  let worker = null;
+  // Moves and hints have a worker each, so that stopping a hint does not throw
+  // away what the computer has worked out about the game.
+  const workers = new Map();
   let broken = false; // workers do not work here
   let current = null; // the only request that may still be answered
   let lastId = 0;
   let destroyed = false;
 
-  function dropWorker() {
-    worker?.terminate();
-    worker = null;
+  const laneOf = level => (level === 'hint' ? 'hint' : 'move');
+
+  function dropWorker(lane) {
+    workers.get(lane)?.terminate();
+    workers.delete(lane);
+  }
+
+  function dropAll() {
+    for (const lane of [...workers.keys()]) dropWorker(lane);
   }
 
   async function deliver(request, settle, value) {
-    if (request.level !== 'hint') {
-      // A reply that appears instantly is hard to follow.
-      // Short of time, the computer does not wait to be polite.
+    // Nobody is watching a hidden page, and its timers are slow.
+    if (request.level !== 'hint' && !hidden()) {
+      // A reply that appears instantly is hard to follow. Short of time, the
+      // computer does not wait to be polite.
       const least = request.clock ? Math.min(minDelay, request.clock.left / 80) : minDelay;
       const wait = least - (performance.now() - request.started);
       if (wait > 0) await pause(wait);
@@ -36,7 +46,7 @@ export function createBotClient({
 
   async function useFallback(request) {
     broken = true;
-    dropWorker();
+    dropAll();
     await sleep(0); // let the screen redraw, and allow a cancel
     if (current !== request) return;
     try {
@@ -47,8 +57,8 @@ export function createBotClient({
     }
   }
 
-  function startWorker() {
-    worker = createWorker();
+  function startWorker(lane) {
+    const worker = createWorker();
     worker.onmessage = ({ data }) => {
       if (!current || data.id !== current.id) return;
       if (data.error) useFallback(current);
@@ -59,15 +69,17 @@ export function createBotClient({
       if (current) useFallback(current);
       else {
         broken = true;
-        dropWorker();
+        dropAll();
       }
     };
+    workers.set(lane, worker);
   }
 
   function cancel() {
     if (!current) return;
+    const lane = laneOf(current.level);
     current = null;
-    dropWorker(); // the only way to stop a worker in the middle of thinking
+    dropWorker(lane); // the only way to stop a worker in the middle of thinking
   }
 
   return {
@@ -86,8 +98,9 @@ export function createBotClient({
           return;
         }
         try {
-          if (!worker) startWorker();
-          worker.postMessage({
+          const lane = laneOf(level);
+          if (!workers.has(lane)) startWorker(lane);
+          workers.get(lane).postMessage({
             id: lastId, save, level, clock,
           });
         } catch {
@@ -99,7 +112,7 @@ export function createBotClient({
     destroy() {
       destroyed = true;
       current = null;
-      dropWorker();
+      dropAll();
     },
   };
 }

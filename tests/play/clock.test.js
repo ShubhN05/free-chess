@@ -70,11 +70,11 @@ test('a clock runs for one side at a time and adds seconds after a move', () => 
   assert.deepEqual([clock.left('w'), clock.left('b'), clock.running()], [61000, 57000, 'w']);
   clock.stop();
   t.pass(100000);
-  assert.deepEqual([clock.left('w'), clock.running(), clock.expired()], [61000, null, null]);
+  assert.deepEqual([clock.left('w'), clock.running()], [61000, null]);
   assert.deepEqual(clock.state(), { minutes: 1, increment: 2, w: 61000, b: 57000 });
   clock.start('w');
   t.pass(70000);
-  assert.deepEqual([clock.left('w'), clock.expired()], [0, 'w']);
+  assert.equal(clock.left('w'), 0);
 });
 
 test('running out of time loses, unless the other side could never mate', () => {
