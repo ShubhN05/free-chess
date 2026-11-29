@@ -1,7 +1,5 @@
 // What the computer does on its turn: a move, or a draw claim.
-import {
-  parseFen, applyMove, positionKey, squareName,
-} from '../engine/index.js';
+import { squareName } from '../engine/index.js';
 import { search } from './search.js';
 import { evaluate } from './evaluate.js';
 import { sensible } from './blunder.js';
@@ -18,22 +16,12 @@ function answerOf(move) {
   return { type: 'move', move: answer };
 }
 
-// Every position this game has been in, so the search can see repetitions.
-function seenKeys(game) {
-  let position = parseFen(game.toJSON().start);
-  const keys = new Set([positionKey(position)]);
-  for (const move of game.history()) {
-    position = applyMove(position, move);
-    keys.add(positionKey(position));
-  }
-  return keys;
-}
-
 // Kept between moves: what it has worked out stays useful. Made when first needed.
 let master = null;
 
 function think(game, settings, random, now) {
-  const options = { ...settings, seen: seenKeys(game), random, now };
+  // Every position this game has been in, so the search can see repetitions.
+  const options = { ...settings, seen: game.positionKeys(), random, now };
   if (settings.engine !== 'master') return search(game.position, options);
   master ??= createMaster();
   return master.search(game.position, options);
@@ -46,16 +34,29 @@ export function thinkAhead(game, level, { timeMs = 100, random = Math.random, no
   if (game.status().over) return false;
   master ??= createMaster();
   master.search(game.position, {
-    timeMs, seen: seenKeys(game), random, now, thinkingAhead: true,
+    timeMs, seen: game.positionKeys(), random, now, thinkingAhead: true,
   });
   return true;
 }
 
+// How long to think, in thousandths of a second: the level's usual time, but only
+// a small share of what is left on the computer's clock.
+export function timeFor(usual, clock) {
+  if (!clock) return usual;
+  const left = Math.max(0, Number(clock.left) || 0);
+  const increment = Math.max(0, Number(clock.increment) || 0);
+  const share = Math.min(left / 25 + increment * 1.2, left / 4);
+  return Math.max(10, Math.min(usual, Math.round(share)));
+}
+
 // Returns null if the game is over. Never changes the game.
-export function chooseMove(game, level, { random = Math.random, now, overrides = {} } = {}) {
+export function chooseMove(game, level, {
+  random = Math.random, now, overrides = {}, clock,
+} = {}) {
   if (!Object.hasOwn(LEVELS, level)) throw new Error('Unknown level: ' + level);
   if (game.status().over) return null;
   const settings = { ...LEVELS[level], ...overrides };
+  settings.timeMs = timeFor(settings.timeMs, clock);
   if (settings.book) {
     const known = bookMove(game, random);
     if (known) return answerOf(findMove(game.position, known));

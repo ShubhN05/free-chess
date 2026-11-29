@@ -18,7 +18,7 @@ export class Game {
   #positions;
   #keys;
   #moves = [];
-  #ending = null; // set by a resignation or an agreed or claimed draw
+  #ending = null; // set by a resignation, a clock, or an agreed or claimed draw
 
   constructor(fen = START_FEN) {
     const start = sealed(parseFen(fen));
@@ -32,6 +32,11 @@ export class Game {
 
   history() {
     return this.#moves.slice();
+  }
+
+  // Every position the game has been in, as keys.
+  positionKeys() {
+    return new Set(this.#keys);
   }
 
   repetitions() {
@@ -120,6 +125,15 @@ export class Game {
     const opponent = otherColor(color);
     const result = canPossiblyMate(this.position, opponent) ? opponent : 'draw';
     return this.#end(result, 'resignation');
+  }
+
+  // This colour's clock has run out. The other side wins unless it could never
+  // checkmate.
+  timeOut(color) {
+    if (color !== 'w' && color !== 'b') throw new Error('timeOut needs "w" or "b"');
+    const opponent = otherColor(color);
+    const result = canPossiblyMate(this.position, opponent) ? opponent : 'draw';
+    return this.#end(result, 'timeout');
   }
 
   agreeDraw() {
