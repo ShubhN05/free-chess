@@ -63,7 +63,7 @@ export default {
           { move: 'd1b3', say: 'Guards b2 and offers a queen trade.', arrows: [['b3', 'b6']] },
           { move: 'c5c4', say: 'Black gains space and chases your queen.' },
           { move: 'b3c2', say: 'The queen steps back, still guarding b2.' },
-          { move: 'c8f5', say: 'It looks like a free developing move against your queen, but look at what guards the bishop.', marks: ['f5'] },
+          { move: 'c8f5', say: 'It looks like a free developing move against your queen, but it is a mistake. Look at what guards the bishop.', marks: ['f5'] },
           { move: 'c2f5', say: 'Take it. The path from c2 to f5 is open.' },
           { move: 'b6b2', say: 'Black grabs b2 and attacks your rook.', arrows: [['b2', 'a1']] },
           { move: 'a1b1', say: 'The rook leaves the corner and hits the queen. Black can take c3 as well, but a bishop is worth more than the two pawns.', arrows: [['b1', 'b2']] },
