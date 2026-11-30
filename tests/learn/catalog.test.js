@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import sections from '../../content/learn/index.js';
 import { validateLesson } from '../../src/learn/validate.js';
-import { topics, findTopic, nextTopic, loadLesson } from '../../src/learn/catalog.js';
+import {
+  topics, findTopic, nextTopic, loadLesson, studies,
+} from '../../src/learn/catalog.js';
 
 const LEVELS = ['beginner', 'improver', 'intermediate', 'advanced', 'expert'];
 const good = {
@@ -84,10 +86,12 @@ test('every written lesson is valid and every file is listed', async () => {
     assert.equal(lesson.id, t.id);
     assert.equal((await loadLesson(t.id))?.id, t.id);
   }
+  const studyIndex = new URL('./studies/index.js', index);
+  for (const study of studies()) listed.add(new URL(study.file, studyIndex).href);
   const folder = new URL('./', index);
   for (const file of readdirSync(folder, { recursive: true })) {
     const name = String(file).replaceAll('\\', '/');
-    if (name.endsWith('.js') && name !== 'index.js')
+    if (name.endsWith('.js') && !name.endsWith('index.js'))
       assert.ok(listed.has(new URL(name, folder).href), `${name} is not listed`);
   }
 });
