@@ -71,9 +71,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold-light)
 .tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border: 0; min-width: 0; }
 .tiles legend { margin-bottom: 10px; font: 600 18px var(--display); }
 .tiles.row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-/* Four levels: two rows of two on a phone, one row when there is room. */
-.tiles.row.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 560px) { .tiles.row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Five levels: three in the first row, the two strongest in the second. */
+.tiles.row.five { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tiles.five .choice { grid-column: span 2; }
+.tiles.five .choice:nth-of-type(n + 4) { grid-column: span 3; }
 /* Eight clocks: four to a row. */
 .tiles.row.times { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .times .choice b { font-size: clamp(11.5px, 3.5vw, 15px); white-space: nowrap; }

@@ -13,9 +13,9 @@ import { seeded, run } from '../helpers.js';
 const quick = (more = {}) => ({ random: seeded(5), overrides: { timeMs: 150, ...more } });
 
 test('there is a Master level above Hard, and the others are as before', () => {
-  assert.deepEqual(Object.keys(play.setup.levels), ['easy', 'medium', 'hard', 'master']);
+  assert.deepEqual(Object.keys(play.setup.levels).slice(0, 4), ['easy', 'medium', 'hard', 'master']);
   assert.equal(play.setup.levels.master, 'Master');
-  assert.equal(play.setup.levelHints.master, 'Our strongest');
+  assert.equal(play.setup.levelHints.master, 'Very strong');
   assert.notEqual(play.setup.levelHints.hard, 'Our strongest');
   assert.equal(LEVELS.master.engine, 'master');
   assert.equal(LEVELS.master.timeMs, 3000);
@@ -103,8 +103,8 @@ test('Master plays Hard without ever making an illegal move', () => {
   }
 });
 
-test('the README names the four levels', () => {
-  assert.match(readFileSync('README.md', 'utf8'), /Easy, Medium, Hard or Master/);
+test('the README names Master among the levels', () => {
+  assert.match(readFileSync('README.md', 'utf8'), /Easy, Medium, Hard, Master/);
 });
 
 // A saved game edited by hand can lack a king; the rules engine accepts it.

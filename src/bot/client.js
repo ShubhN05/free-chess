@@ -1,10 +1,13 @@
 // How the page asks the computer player for a move.
 import { Game } from '../engine/index.js';
-import { chooseMove } from './choose.js';
+import { chooseMove, ready } from './choose.js';
 
 const defaultWorker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
 // Without a background worker the page does the thinking itself.
-const onPage = async (save, level, clock) => chooseMove(Game.fromJSON(save), level, { clock });
+const onPage = async (save, level, clock) => {
+  await ready(level);
+  return chooseMove(Game.fromJSON(save), level, { clock });
+};
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export function createBotClient({
