@@ -14,8 +14,14 @@ const restore = createRestorer();
 self.onmessage = async ({ data: { id, save, level, clock } }) => {
   ahead.stop();
   try {
-    await ready(level);
     const game = restore(save);
+    try {
+      await ready(level, game);
+    } catch (error) {
+      // Not a fault of workers: a download failed, and may work next time.
+      self.postMessage({ id, error: String(error), retry: true });
+      return;
+    }
     const answer = chooseMove(game, level, { clock });
     self.postMessage({ id, answer });
     const mayThink = LEVELS[level]?.engine === 'master' && answer?.type === 'move';

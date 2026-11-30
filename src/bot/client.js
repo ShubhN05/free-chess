@@ -5,8 +5,9 @@ import { chooseMove, ready } from './choose.js';
 const defaultWorker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
 // Without a background worker the page does the thinking itself.
 const onPage = async (save, level, clock) => {
-  await ready(level);
-  return chooseMove(Game.fromJSON(save), level, { clock });
+  const game = Game.fromJSON(save);
+  await ready(level, game);
+  return chooseMove(game, level, { clock });
 };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -64,7 +65,11 @@ export function createBotClient({
     const worker = createWorker();
     worker.onmessage = ({ data }) => {
       if (!current || data.id !== current.id) return;
-      if (data.error) useFallback(current);
+      if (data.retry) {
+        // This turn fails. A fresh worker fetches the file anew next time.
+        dropWorker(lane);
+        deliver(current, current.reject, new Error(data.error));
+      } else if (data.error) useFallback(current);
       else deliver(current, current.resolve, data.answer);
     };
     worker.onerror = event => {
