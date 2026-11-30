@@ -40,7 +40,7 @@ export function setupScreen(root, context) {
   const friendOptions = el('label', { class: 'check' }, turn, el('span', {}, words.autoFlip));
   const computerOptions = el('div', { class: 'computer-options' },
     tiles('level', words.level, Object.entries(words.levels)
-      .map(([value, title]) => [value, title, words.levelHints[value]]), 'row four'),
+      .map(([value, title]) => [value, title, words.levelHints[value]]), 'row five'),
     tiles('colour', words.yourColour, Object.entries(words.colours), 'row'));
 
   // Your own minutes and seconds. What is typed is tidied when you leave the box.

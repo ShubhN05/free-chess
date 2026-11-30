@@ -7,6 +7,7 @@ import { LEVELS, CLAIM_LIMIT } from './levels.js';
 import { createMaster } from './master/search.js';
 import { bookMove } from './master/book.js';
 import { findMove } from './master/find.js';
+import { loadGrand, grandJudge, grandReady } from './grand/load.js';
 
 const named = ({ from, to }) => ({ from: squareName(from), to: squareName(to) });
 
@@ -17,23 +18,42 @@ function answerOf(move) {
 }
 
 // Kept between moves: what it has worked out stays useful. Made when first needed.
-let master = null;
+// Only one is kept, as each takes about 20 MB and a game is played at one level;
+// findings made with one way of judging are no use with another.
+let kept = null;
+
+function masterFor({ judge }) {
+  if (!kept || kept.judge !== judge) {
+    kept = { judge, engine: createMaster(judge === 'network' ? { judge: grandJudge() } : {}) };
+  }
+  return kept.engine;
+}
+
+// Waits for whatever a level needs before it can answer in this game.
+export async function ready(level, game, load = loadGrand) {
+  if (!Object.hasOwn(LEVELS, level) || LEVELS[level].judge !== 'network') return;
+  const fetching = load();
+  // An opening move comes from the book, so it need not wait for the download.
+  if (game && !game.status().over && bookMove(game, () => 0)) {
+    fetching.catch(() => {}); // the first move that needs it will say so
+    return;
+  }
+  await fetching;
+}
 
 function think(game, settings, random, now) {
   // Every position this game has been in, so the search can see repetitions.
   const options = { ...settings, seen: game.positionKeys(), random, now };
   if (settings.engine !== 'master') return search(game.position, options);
-  master ??= createMaster();
-  return master.search(game.position, options);
+  return masterFor(settings).search(game.position, options);
 }
 
 // Thinks about a position while the other player does, so that what is learned is
-// there for the next move. Says whether it is worth going on. Master only.
+// there for the next move. Says whether it is worth going on. Master's engine only.
 export function thinkAhead(game, level, { timeMs = 100, random = Math.random, now } = {}) {
   if (!Object.hasOwn(LEVELS, level) || LEVELS[level].engine !== 'master') return false;
-  if (game.status().over) return false;
-  master ??= createMaster();
-  master.search(game.position, {
+  if (game.status().over || (LEVELS[level].judge === 'network' && !grandReady())) return false;
+  masterFor(LEVELS[level]).search(game.position, {
     timeMs, seen: game.positionKeys(), random, now, thinkingAhead: true,
   });
   return true;

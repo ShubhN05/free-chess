@@ -516,6 +516,15 @@ export function evaluate(position, traced = null, found = null) {
   return Math.trunc(position.side ? -judged : judged) || 0;
 }
 
+// The endgame rules alone, applied to another judge's score for the side to move.
+export function endgame(position, score) {
+  if (score === 0) return 0; // level: neither side to help
+  gather(position.board);
+  const white = position.side ? -score : score;
+  const judged = finish(position, white);
+  return Math.trunc(position.side ? -judged : judged) || 0;
+}
+
 const fromCentre = s => Math.abs((s & 7) - 3.5) + Math.abs((s >> 3) - 3.5);
 const MINOR = [0, 0, 320, 330, 500, 950];
 
