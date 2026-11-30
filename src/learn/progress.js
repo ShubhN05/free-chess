@@ -1,8 +1,11 @@
-// Which topics are finished, and which missed questions are waiting to come back.
+// Which topics are finished, which missed questions are waiting to come back, and
+// where each full study was left.
 const DAY = 864e5;
 const WAITS = [1, 3, 7]; // days before a missed question is asked again
 
-const empty = () => ({ done: [], review: [] });
+const empty = () => ({ done: [], review: [], places: {} });
+
+const isRecord = value => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const goodEntry = entry => typeof entry?.topic === 'string'
   && Number.isInteger(entry.check) && entry.check >= 0
@@ -14,6 +17,7 @@ function clean(data) {
   return {
     done: Array.isArray(data?.done) ? data.done.filter(id => typeof id === 'string') : [],
     review: Array.isArray(data?.review) ? data.review.filter(goodEntry) : [],
+    places: isRecord(data?.places) ? data.places : {},
   };
 }
 
@@ -79,6 +83,15 @@ export function createProgress(store, now = () => Date.now()) {
     },
     forget(topic, check) {
       revise(topic, check, () => null);
+    },
+    // What a study last saved; the study itself checks that it still fits.
+    place(id) {
+      const { places } = read();
+      return Object.hasOwn(places, id) ? places[id] : null;
+    },
+    savePlace(id, place) {
+      const data = read();
+      write({ ...data, places: { ...data.places, [id]: place } });
     },
     reset() {
       write(empty());
