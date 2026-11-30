@@ -3,7 +3,7 @@ import { el } from '../../shared/dom.js';
 import { showDialog } from '../../shared/dialog.js';
 import sections from '../../../content/learn/index.js';
 import text from '../../../content/learn-ui.js';
-import { topics, findTopic } from '../../learn/catalog.js';
+import { topics, findTopic, studies } from '../../learn/catalog.js';
 import { filterTopics, startTarget } from './library-model.js';
 import { fill } from '../../shared/fill.js';
 
@@ -39,14 +39,29 @@ export function libraryScreen(root, context, section) {
       : el('div', { class: 'topic waiting' }, body));
   }
 
+  function studyRow(study) {
+    const done = progress.isDone(study.id);
+    return el('li', {}, el('button', {
+      type: 'button', class: 'topic study-entry', onclick: () => open(study.id),
+    }, [
+      el('span', { class: 'study-badge', 'aria-hidden': 'true' }, '★'),
+      el('span', { class: 'topic-title' }, study.title),
+      el('span', { class: 'topic-level' }, `${text.study.label} · ${text.levels[study.level]}`),
+      el('span', { class: 'topic-tick' },
+        done && el('span', { 'aria-hidden': 'true' }, '✓'),
+        done && el('span', { class: 'read-aloud' }, words.done)),
+    ]));
+  }
+
   const seeAlso = ids => el('p', { class: 'see-also' }, words.seeAlso, ids.map(id =>
     button(findTopic(id).title, () => open(id), 'small')));
 
   function drawList() {
-    const shown = filterTopics(sections, filter);
+    const shown = filterTopics(sections, filter, studies());
     list.replaceChildren(...(shown.length
       ? shown.map(item => el('section', { id: `section-${item.id}`, class: 'learn-section' },
         el('h2', {}, item.title),
+        item.studies.length > 0 && el('ul', { class: 'topics' }, item.studies.map(studyRow)),
         el('ol', { class: 'topics' }, item.topics.map(topicRow)),
         item.seeAlso && seeAlso(item.seeAlso)))
       : [el('p', { class: 'learn-none' }, words.none)]));
