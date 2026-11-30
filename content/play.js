@@ -36,12 +36,15 @@ export default {
     computer: 'Computer',
     computerHint: 'Play on your own.',
     level: 'Level',
-    levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard', master: 'Master' },
+    levels: {
+      easy: 'Easy', medium: 'Medium', hard: 'Hard', master: 'Master', grand: 'Grand Master',
+    },
     levelHints: {
       easy: 'For new players',
       medium: 'For casual players',
       hard: 'A real challenge',
-      master: 'Our strongest',
+      master: 'Very strong',
+      grand: 'Our strongest',
     },
     yourColour: 'Your colour',
     colours: { w: 'White', b: 'Black', random: 'Random' },
