@@ -86,3 +86,13 @@ test('a full study has its own address and its own line in its section', () => {
   assert.deepEqual(shown({ level: 'beginner', search: 'london' }), []);
   assert.equal(shown({ level: 'intermediate', search: '' }).find(s => s.id === 'openings').studies.length, 1);
 });
+
+test('a study has no number to be found by, and does not change Start to Continue', () => {
+  assert.deepEqual(filterTopics(sections, { search: 'undefined' }, [STUDY]), []);
+  const data = new Map();
+  const progress = createProgress(createStore({
+    getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k),
+  }));
+  progress.markDone(STUDY.id);
+  assert.deepEqual(startTarget(progress, ['board', 'names']), { id: 'board', label: 'start' });
+});

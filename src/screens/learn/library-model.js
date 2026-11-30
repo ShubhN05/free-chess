@@ -13,7 +13,8 @@ export function learnPage(param, sections, findTopic, findStudy = () => null) {
 export function filterTopics(sections, { level = '', search = '' } = {}, studies = []) {
   const words = search.trim().toLowerCase();
   const matches = topic => (!level || topic.level === level)
-    && (!words || String(topic.number) === words || topic.title.toLowerCase().includes(words));
+    // A full study has no number.
+    && (!words || String(topic.number ?? '') === words || topic.title.toLowerCase().includes(words));
   return sections
     .map(section => ({
       ...section,
@@ -26,5 +27,6 @@ export function filterTopics(sections, { level = '', search = '' } = {}, studies
 // The big button: the first lesson not yet finished. `written` lists ids in order.
 export function startTarget(progress, written) {
   const id = progress.continueTopic(written);
-  return id ? { id, label: progress.started() ? 'continue' : 'start' } : null;
+  // Only finished topics make it "Continue": a full study is not one of them.
+  return id ? { id, label: written.some(done => progress.isDone(done)) ? 'continue' : 'start' } : null;
 }

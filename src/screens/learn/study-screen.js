@@ -103,7 +103,7 @@ export function studyScreen(root, context, id) {
     setText(feedback, studyFeedback(view));
     setText(finished, view.finished ? words.finished : '');
 
-    rebuild('sides', sides, [view.sides, Boolean(view.side)], () => (view.side
+    rebuild('sides', sides, [view.sides, view.side, view.sideEnd], () => (view.side
       ? [view.sideEnd && el('p', { class: 'study-end' }, words.sideEnd), buttons.mainLine].filter(Boolean)
       : view.sides.map(item => button(item.title, () => controller.openSide(item.id), 'small gold'))));
     rebuild('list', list, view.moveList, () => view.moveList.map((item, i) => el('li', {},

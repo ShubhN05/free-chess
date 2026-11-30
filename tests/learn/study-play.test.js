@@ -144,6 +144,16 @@ test('another legal move gets the computer’s reply and is not called a mistake
   await Promise.resolve();
   assert.equal(study.view().feedback.kind, 'other');
   assert.equal(pieceAt(study, 'f6'), 'n');
+  // The studied move was not found first time, so the position comes back later.
+  assert.deepEqual(log.missed, [0]);
+});
+
+test('in the model game a wrong try is not saved for Review', () => {
+  const { study, log } = open();
+  study.openPart('game');
+  study.next();
+  study.next();
+  choose(study, 'e2', 'e3');
   assert.deepEqual(log.missed, []);
 });
 
@@ -175,6 +185,19 @@ test('showing the answer counts as missed', () => {
   assert.equal(study.view().feedback.kind, 'shown');
   assert.equal(pieceAt(study, 'f4'), 'B');
   assert.deepEqual(log.missed, [0]);
+});
+
+test('the answer can be shown while a tried move is still on the board', () => {
+  const { study, clock } = open();
+  study.openPart('test');
+  choose(study, 'g2', 'g4');
+  assert.equal(study.view().canShow, true);
+  study.showAnswer();
+  clock.run();
+  assert.equal(study.view().feedback.kind, 'shown');
+  assert.equal(pieceAt(study, 'f4'), 'B');
+  assert.equal(pieceAt(study, 'g2'), 'P', 'the tried move is taken back');
+  assert.equal(study.view().canRetry, false);
 });
 
 test('dragging works like tapping', () => {
