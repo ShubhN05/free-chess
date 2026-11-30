@@ -28,6 +28,8 @@ computer can open one link and play, and learn.
   openings, tactics, endgames, strategy, ratings and titles, tournament play
   and famous games. Watch the idea, try it, answer questions
 - Questions you miss come back for review, and finished topics get a tick
+- **Full study**: the London System in four parts: the main ideas, the moves
+  with a reason for each, a model game where you choose key moves, and a test
 
 ## Coming soon
 
