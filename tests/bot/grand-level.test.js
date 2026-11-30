@@ -41,6 +41,7 @@ test('its opening moves come from the book without waiting for the network', () 
 
 test('without the network it says so, and a failed fetch can be tried again', async () => {
   assert.throws(() => chooseMove(odd(), 'grand', quick()), /network/);
+  assert.equal(thinkAhead(odd(), 'grand', { timeMs: 20 }), false);
   await assert.rejects(loadGrand(async () => { throw new Error('offline'); }), /offline/);
   assert.equal(grandReady(), false);
 });
@@ -100,4 +101,52 @@ test('the README names the level and does not pass it off as a chess title', () 
   assert.match(readme, /Easy, Medium, Hard, Master or Grand Master/);
   assert.match(readme, /neural network/);
   assert.match(readme, /not a chess title/);
+});
+
+test('an opening move does not wait for the download; later moves do', async () => {
+  let asked = 0;
+  const never = () => { asked += 1; return new Promise(() => {}); };
+  // In the book: the fetch is started, and not waited for.
+  await ready('grand', new Game(), never);
+  assert.equal(asked, 1);
+  await ready('grand', odd(), async () => {});
+  await assert.rejects(ready('grand', odd(), async () => { throw new Error('offline'); }), /offline/);
+  // A failed fetch started during the opening harms nothing.
+  await ready('grand', new Game(), async () => { throw new Error('offline'); });
+});
+
+test('a download that fails ends that turn only: the next try uses a fresh worker', async () => {
+  const made = [];
+  let fail = true;
+  const createWorker = () => {
+    const worker = {
+      ended: false,
+      postMessage(data) {
+        const reply = fail ? { id: data.id, error: 'offline', retry: true } : { id: data.id, answer: 'a move' };
+        queueMicrotask(() => this.onmessage({ data: reply }));
+      },
+      terminate() { this.ended = true; },
+    };
+    made.push(worker);
+    return worker;
+  };
+  let onPage = 0;
+  const client = createBotClient({
+    createWorker, fallback: async () => { onPage += 1; return 'from the page'; }, pause: async () => {},
+  });
+  await assert.rejects(client.think('save', 'grand'), /offline/);
+  assert.equal(made[0].ended, true);
+  fail = false;
+  assert.equal(await client.think('save', 'grand'), 'a move');
+  assert.equal(await client.think('save', 'grand'), 'a move');
+  assert.equal(made.length, 2);
+  assert.equal(onPage, 0, 'the page never does the thinking');
+});
+
+test('going from one strong level to the other and back still plays', async () => {
+  await ready('grand');
+  for (const level of ['grand', 'master', 'grand', 'master']) {
+    const game = odd();
+    assert.ok(game.play(chooseMove(game, level, quick()).move), level);
+  }
 });
