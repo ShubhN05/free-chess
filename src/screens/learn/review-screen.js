@@ -1,6 +1,6 @@
 // A review sitting: the missed questions that are due today.
 import { el } from '../../shared/dom.js';
-import { findTopic, loadLesson } from '../../learn/catalog.js';
+import { findTopic, findStudy, loadLesson } from '../../learn/catalog.js';
 import { createReview } from '../../learn/review.js';
 import { fill } from '../../shared/fill.js';
 import text from '../../../content/learn-ui.js';
@@ -51,7 +51,7 @@ export function reviewScreen(root, context) {
     count.textContent = asking
       ? fill(words.count, { index: view.index + 1, total: view.total }) : '';
     from.textContent = asking
-      ? fill(words.topic, { title: findTopic(view.topicId).title }) : '';
+      ? fill(words.topic, { title: (findTopic(view.topicId) ?? findStudy(view.topicId)).title }) : '';
     let line = view.question ?? text.lesson.loading;
     if (view.stage === 'empty') line = words.empty;
     if (view.stage === 'summary') line = `${fill(words.summary, view)} ${words.again}`;
@@ -80,7 +80,7 @@ export function reviewScreen(root, context) {
     review = createReview({
       progress,
       load: loadLesson,
-      exists: id => Boolean(findTopic(id)?.file),
+      exists: id => Boolean(findTopic(id)?.file || findStudy(id)),
       onChange: update,
     });
     update();

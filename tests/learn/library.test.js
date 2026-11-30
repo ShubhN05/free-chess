@@ -67,3 +67,32 @@ test('home cards lead to Learn', () => {
     assert.notEqual(routeName('#/' + route), 'home', route);
   }
 });
+
+const STUDY = {
+  id: 'london-system', title: 'London System', section: 'openings', level: 'intermediate',
+};
+
+test('a full study has its own address and its own line in its section', () => {
+  const findStudy = id => (id === STUDY.id ? STUDY : null);
+  assert.deepEqual(learnPage('london-system', sections, findTopic, findStudy), { page: 'study', id: 'london-system' });
+  assert.deepEqual(learnPage('london-system', sections, findTopic), { page: 'library', section: null });
+
+  const shown = filter => filterTopics(sections, filter, [STUDY]);
+  const all = shown({});
+  assert.deepEqual(all.filter(s => s.studies.length).map(s => s.id), ['openings']);
+  assert.equal(numbers(all).length, 78);
+  const found = shown({ search: ' london ' });
+  assert.deepEqual(found.map(s => [s.id, s.studies.map(x => x.id), s.topics.length]), [['openings', ['london-system'], 0]]);
+  assert.deepEqual(shown({ level: 'beginner', search: 'london' }), []);
+  assert.equal(shown({ level: 'intermediate', search: '' }).find(s => s.id === 'openings').studies.length, 1);
+});
+
+test('a study has no number to be found by, and does not change Start to Continue', () => {
+  assert.deepEqual(filterTopics(sections, { search: 'undefined' }, [STUDY]), []);
+  const data = new Map();
+  const progress = createProgress(createStore({
+    getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k),
+  }));
+  progress.markDone(STUDY.id);
+  assert.deepEqual(startTarget(progress, ['board', 'names']), { id: 'board', label: 'start' });
+});

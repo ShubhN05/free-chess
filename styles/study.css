@@ -1,0 +1,46 @@
+/* A full study: part tabs, the note, side lines and the move list. */
+.study-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.study-tabs:empty { display: none; }
+.study-tab {
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--dim);
+  font: 600 13px/1.25 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.study-tab:hover { border-color: var(--gold); }
+.study-tab[aria-current="true"] { border-color: var(--gold); background: rgba(227, 187, 107, .16); color: var(--gold-light); }
+.study .lesson-side > [hidden] { display: none; }
+.study-move { font: 600 24px Inter, system-ui, sans-serif; color: var(--gold-light); }
+.study-prompt { font-weight: 600; color: var(--gold); }
+.study-finished { color: #6fdc8c; font-weight: 600; }
+.study-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.study-choices:not(:has(> :not([hidden]))) { display: none; }
+.study-choices .btn[hidden] { display: none; }
+.study-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.study-steps .btn { padding: 8px 6px; }
+.study-steps .btn[aria-disabled="true"] { opacity: .45; cursor: default; transform: none; box-shadow: none; }
+.study-sides { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.study-sides:empty { display: none; }
+.study-end { width: 100%; color: var(--dim); font-size: 14px; }
+.study-list { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; }
+.study-list:empty { display: none; }
+.study-ply {
+  min-height: 36px;
+  min-width: 40px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: 400 15px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.study-ply:hover { border-color: var(--line); }
+.study-ply.aside { color: var(--gold-light); font-style: italic; }
+.study-ply[aria-current="true"] { border-color: var(--gold); background: rgba(227, 187, 107, .2); }
+.topic.study-entry { border-color: var(--gold); }
+.study-badge { grid-area: number; font-size: 22px; color: var(--gold); }
