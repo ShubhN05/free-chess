@@ -177,8 +177,10 @@ export function createStudy(study, {
       choice = { ...choice, position: applyMove(after, back), lastMove: ends(reply), reply: toSan(after, back) };
     };
 
+    // Whatever it was, the studied move was not found first time.
+    miss();
+
     if (known) {
-      miss();
       if (known.reply) {
         delay.later(REPLY_MS, () => {
           answerBack(known.reply);
@@ -296,7 +298,7 @@ export function createStudy(study, {
         canBack: canBack(),
         canNext: canNext(),
         canRetry: Boolean(choice?.position),
-        canShow: Boolean(asked) && !choice?.position,
+        canShow: Boolean(asked),
       };
     },
 
@@ -404,7 +406,7 @@ export function createStudy(study, {
 
     showAnswer() {
       const asked = question();
-      if (destroyed || !asked || choice?.position) return;
+      if (destroyed || !asked) return;
       miss();
       solve('shown', asked.why);
     },

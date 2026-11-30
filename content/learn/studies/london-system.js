@@ -45,7 +45,7 @@ export default {
       { move: 'c7c5', say: 'Black’s most active plan: attack d4 from the side.', arrows: [['c5', 'd4']] },
       { move: 'c2c3', say: 'Holds d4. If Black trades on d4, you can take back with a pawn and keep a pawn in the centre.', marks: ['d4'] },
       { move: 'b8c6', say: 'More pressure on d4, and a step toward ...e5 later.', arrows: [['c6', 'd4'], ['c6', 'e5']] },
-      { move: 'b1d2', say: 'The knight develops behind the c3 pawn. It supports the other knight on f3 and keeps e4 in view.', arrows: [['d2', 'f3'], ['d2', 'e4']] },
+      { move: 'b1d2', say: 'The knight develops behind the c3 pawn. It will support the other knight when that comes to f3, and keeps e4 in view.', arrows: [['d2', 'f3'], ['d2', 'e4']] },
       { move: 'e7e6', say: 'Solid. The f8 bishop can come out, while the c8 bishop stays behind e6 for now.' },
       { move: 'g1f3', say: 'Develops, and adds to your grip on d4 and e5.', arrows: [['f3', 'e5']] },
       { move: 'f8d6', say: 'Black challenges your best bishop head on.', arrows: [['d6', 'f4']] },
@@ -73,7 +73,7 @@ export default {
         id: 'bf5', title: '3...Bf5: Black copies you', at: 5,
         moves: [
           { move: 'c8f5', say: 'Black also brings the bishop outside the pawn chain.' },
-          { move: 'c2c4', say: 'With that bishop gone from the queen side, b7 and d5 are less well guarded. Strike at once.', marks: ['b7', 'd5'] },
+          { move: 'c2c4', say: 'With that bishop gone from the queen side, b7 is less well guarded. Strike at d5 at once.', marks: ['b7', 'd5'] },
           { move: 'e7e6', say: 'Supports d5.' },
           { move: 'b1c3', say: 'More pressure on d5.', arrows: [['c3', 'd5']] },
           { move: 'c7c6', say: 'Black builds a solid wall around d5.' },
@@ -91,7 +91,7 @@ export default {
           { move: 'c1f4', say: 'The same bishop move works here.' },
           { move: 'g7g6', say: 'Black will put the bishop on g7, aiming along the long diagonal.', arrows: [['f8', 'g7']] },
           { move: 'e2e3', say: 'Supports d4, which that bishop will press on.', marks: ['d4'] },
-          { move: 'f8g7', say: 'The bishop takes its long diagonal.', arrows: [['g7', 'd4']] },
+          { move: 'f8g7', say: 'The bishop takes its long diagonal. It will bear on d4 once the f6 knight moves.', arrows: [['g7', 'd4']] },
           { move: 'g1f3', say: 'Develops and covers e5.' },
           { move: 'e8g8', say: 'Black castles.' },
           { move: 'f1e2', say: 'A calm square. Against ...g6, a bishop on d3 would run into the g6 pawn.', marks: ['g6'] },
@@ -146,7 +146,7 @@ export default {
     ],
     notes: {
       0: 'A calm start that keeps many choices open.',
-      5: 'Black will put this bishop on b7.',
+      5: 'Black makes room for the c8 bishop on b7.',
       8: 'A useful move: the f4 bishop now has a safe retreat on h2.',
       13: 'Black strikes at d4.',
       19: 'Black offers to trade the London bishop.',
@@ -157,7 +157,7 @@ export default {
       30: 'A pawn offer to open the f-file. Our computer is not convinced, but Black now has hard questions to answer.',
       32: 'Carlsen brings a rook to the f-file before taking the pawn back. Our computer prefers exf4.',
       34: 'The queen joins the attack along the fifth rank and the h-file.',
-      37: 'Black meets the queen and offers to trade it.',
+      37: 'Black lines the queen up against White’s queen, behind the f6 knight.',
       41: 'Black needs this queen trade to ease the attack.',
       45: 'Black’s queen-side pawns are now split and easier to attack.',
       57: 'Black defends along the seventh rank.',
@@ -198,7 +198,7 @@ export default {
         why: 'The rook reaches the seventh rank and ties Black’s pieces to defence.',
         tempting: [{ move: 'e5c4', why: 'It hands Black the d-file.', reply: 'f8d8' }],
       },
-      48: { why: 'It stops ...c4 and keeps everything protected. Black has few useful moves left.', tempting: [] },
+      48: { why: 'The b-pawn steps up to where the a2 pawn protects it, and ...c4 is stopped. Black has few useful moves left.', tempting: [] },
     },
   },
 
@@ -250,7 +250,7 @@ export default {
     },
     {
       line: ['d2d4', 'd7d5', 'c1f4', 'g8f6', 'e2e3', 'c7c5', 'c2c3', 'b8c6', 'b1d2', 'e7e6', 'g1f3', 'f8d6', 'f4g3', 'e8g8', 'f1d3', 'b7b6', 'f3e5', 'f6e4'], say: 'Black’s knight has jumped into e4.', answer: 'e5c6',
-      why: 'Your knight attacks the queen, so Black has no time to use the e4 knight, and you come out well ahead.',
+      why: 'Your knight takes the c6 knight and attacks the queen at the same time. You come out well ahead.',
       tempting: [
         { move: 'd3e4', why: 'Black takes on e5 and the big chance is gone.', reply: 'd6e5' },
         { move: 'd2e4', why: 'Still pleasant, but taking on e5 keeps Black in the game.', reply: 'd6e5' },
