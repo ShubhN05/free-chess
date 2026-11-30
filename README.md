@@ -12,7 +12,8 @@ computer can open one link and play, and learn.
 
 ## What you can do today
 
-- **Play the computer** at Easy, Medium, Hard or Master, as White, Black or Random
+- **Play the computer** at Easy, Medium, Hard, Master or Grand Master, as White,
+  Black or Random
 - **Play a friend** on the same phone or computer
 - Play **with or without a clock**: bullet, blitz, rapid, classical (90 minutes
   and 30 seconds a move) or your own time
@@ -41,9 +42,14 @@ computer can open one link and play, and learn.
   including castling, en passant, promotion and every kind of draw. Some very
   rare positions where nobody can win end a little later than in tournament play.
 - Easy is for new players, Medium for casual players, Hard is a real
-  challenge, and Master is our strongest: it looks much further ahead, knows
+  challenge, and Master is very strong: it looks much further ahead, knows
   common openings and keeps thinking while you think. It learned how to judge a
-  position from its own games. It is not a world-class chess engine.
+  position from its own games.
+- Grand Master is our strongest. It thinks like Master but judges positions with
+  a small neural network, also learned from the computer's own games; in our
+  test games it won far more often against Master than it lost. The first game
+  at this level downloads the network (about 270 KB). "Grand Master" is the
+  level's name, not a chess title: it is not a world-class chess engine.
 - It works in a recent phone or computer browser.
 - Your games stay on your device. There are no accounts and no payments.
 

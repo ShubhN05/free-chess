@@ -7,6 +7,7 @@ import { LEVELS, CLAIM_LIMIT } from './levels.js';
 import { createMaster } from './master/search.js';
 import { bookMove } from './master/book.js';
 import { findMove } from './master/find.js';
+import { loadGrand, grandJudge } from './grand/load.js';
 
 const named = ({ from, to }) => ({ from: squareName(from), to: squareName(to) });
 
@@ -16,24 +17,35 @@ function answerOf(move) {
   return { type: 'move', move: answer };
 }
 
-// Kept between moves: what it has worked out stays useful. Made when first needed.
-let master = null;
+// Kept between moves: what it has worked out stays useful. Made when first needed,
+// one for each way of judging, as their findings do not mix.
+const masters = new Map();
+
+function masterFor({ judge }) {
+  if (!masters.has(judge)) {
+    masters.set(judge, createMaster(judge === 'network' ? { judge: grandJudge() } : {}));
+  }
+  return masters.get(judge);
+}
+
+// Waits for whatever a level needs before it can think.
+export async function ready(level) {
+  if (Object.hasOwn(LEVELS, level) && LEVELS[level].judge === 'network') await loadGrand();
+}
 
 function think(game, settings, random, now) {
   // Every position this game has been in, so the search can see repetitions.
   const options = { ...settings, seen: game.positionKeys(), random, now };
   if (settings.engine !== 'master') return search(game.position, options);
-  master ??= createMaster();
-  return master.search(game.position, options);
+  return masterFor(settings).search(game.position, options);
 }
 
 // Thinks about a position while the other player does, so that what is learned is
-// there for the next move. Says whether it is worth going on. Master only.
+// there for the next move. Says whether it is worth going on. Master's engine only.
 export function thinkAhead(game, level, { timeMs = 100, random = Math.random, now } = {}) {
   if (!Object.hasOwn(LEVELS, level) || LEVELS[level].engine !== 'master') return false;
   if (game.status().over) return false;
-  master ??= createMaster();
-  master.search(game.position, {
+  masterFor(LEVELS[level]).search(game.position, {
     timeMs, seen: game.positionKeys(), random, now, thinkingAhead: true,
   });
   return true;
