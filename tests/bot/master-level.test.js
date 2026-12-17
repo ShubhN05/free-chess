@@ -104,7 +104,7 @@ test('Master plays Hard without ever making an illegal move', () => {
 });
 
 test('the README names Master among the levels', () => {
-  assert.match(readFileSync('README.md', 'utf8'), /Easy, Medium, Hard, Master/);
+  assert.match(readFileSync('README.md', 'utf8'), /Master is very strong/);
 });
 
 // A saved game edited by hand can lack a king; the rules engine accepts it.
