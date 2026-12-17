@@ -96,3 +96,15 @@ test('lesson files hold data only', () => {
     assert.doesNotMatch(text, /function|=>|import/, file);
   }
 });
+
+// The site is public: no place on the maker's computer, and nothing about how the
+// computer players were trained, may be in what visitors read.
+test('published files tell nothing personal and do not explain how it was made', () => {
+  const readme = readFileSync('README.md', 'utf8');
+  assert.doesNotMatch(readme, /neural|network|trained|learned from|engine|\b[A-Za-z]:(\\|\/(?!\/))/i);
+  const sources = [...files('src'), ...files('content'), ...files('tools'), ...files('themes')];
+  assert.ok(sources.length > 100);
+  for (const [file, text] of [['README.md', readme], ['index.html', readFileSync('index.html', 'utf8')], ...sources]) {
+    assert.doesNotMatch(text, /Social_data|[A-Za-z]:\\[A-Za-z]|\/Users\/|@gmail|obsidian|scratchpad/i, file);
+  }
+});

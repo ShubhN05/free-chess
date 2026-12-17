@@ -98,8 +98,7 @@ test('the choice is remembered, for a new game and a saved one', () => {
 
 test('the README names the level and does not pass it off as a chess title', () => {
   const readme = readFileSync('README.md', 'utf8').replace(/\s+/g, ' ');
-  assert.match(readme, /Easy, Medium, Hard, Master or Grand Master/);
-  assert.match(readme, /neural network/);
+  assert.match(readme, /Grand Master is our strongest/);
   assert.match(readme, /not a chess title/);
 });
 
